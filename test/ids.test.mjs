@@ -5,6 +5,8 @@ import { describeIDS } from "../src/lib/ids.js";
 test("splits a left-right description into its parts", () => {
   const described = describeIDS("⿰扌昏", {});
   assert.equal(described.sequence, "⿰扌昏");
+  assert.equal(described.plain, "left: 扌, right: 昏");
+  assert.equal(described.plain.includes("⿰"), false);
   assert.deepEqual(described.parts, ["扌", "昏"]);
   assert.equal(described.approximate, false);
 });

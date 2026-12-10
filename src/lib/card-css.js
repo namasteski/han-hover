@@ -67,6 +67,8 @@ export const cardCSS = `
   max-height: 150px;
   overflow: auto;
 }
+details.original { margin-top: 4px; color: #6f675d; font-size: 13px; }
+details.original summary { cursor: pointer; }
 .note h2 {
   margin: 0 0 4px;
   font-size: 13px;

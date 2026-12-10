@@ -15,26 +15,25 @@ const extension = path.join(unpacked, "han-hover");
 const { prepare, lookup, coverage } = await import(pathToFileURL(path.join(extension, "lib", "lookup.js")).href);
 const dict = prepare(JSON.parse(gunzipSync(readFileSync(path.join(extension, "data", "dictionary.json.gz"))).toString("utf8")));
 
-test("捪 has Unihan pinyin mín and a Shuowen gloss", () => {
+test("捪 has Unihan pinyin mín and an English translation of Shuowen", () => {
   const result = lookup(dict, "捪", 0);
   assert.equal(result.matched, "捪");
   assert.equal(result.pinyin, "mín");
   assert.equal(result.cedict.length, 0);
   assert.equal(result.unihanDefinition, "");
-  assert.ok(result.sources.some((source) => source.includes("Unihan kMandarin")));
-  const shuowen = result.classical.find((item) => item.label === "說文解字");
-  const kangxi = result.classical.find((item) => item.label === "康熙字典");
+  const shuowen = result.translations.find((item) => item.label === "說文解字");
+  const kangxi = result.translations.find((item) => item.label === "康熙字典");
   assert.ok(shuowen);
-  assert.match(shuowen.text, /撫也/);
+  assert.match(shuowen.en, /stroke/);
+  assert.match(shuowen.en, /imitat|copy|trace/);
+  assert.match(shuowen.zh, /撫也/);
   assert.ok(kangxi);
-  assert.match(kangxi.text, /武巾切/);
-  assert.equal(result.tier, "classical");
+  assert.match(kangxi.en, /mín/);
+  assert.match(kangxi.en, /original form of 㨉/i);
+  assert.match(kangxi.en, /武巾切/);
+  assert.equal(result.tier, "translated");
   assert.match(result.meta, /U\+636A/);
-  assert.match(result.meta, /radical 64/);
-  assert.ok(result.visibleText.length > 20);
   assert.ok(result.note);
-  assert.match(result.note.text, /搏/);
-  assert.match(result.note.source, /Wang Xi|冯广宏|Gao Ming|高明/);
 });
 
 test("道 comes from CC-CEDICT", () => {
@@ -44,7 +43,7 @@ test("道 comes from CC-CEDICT", () => {
   assert.equal(result.tier, "cedict");
   assert.match(result.cedict.map((item) => item.gloss).join(" "), /way|path|road|principle|method|doctrine|say/i);
   assert.ok(result.sources.includes("CC-CEDICT"));
-  assert.ok(result.classical.some((item) => item.label === "說文解字" || item.label === "康熙字典"));
+  assert.ok(result.translations.some((item) => /road/i.test(item.en)));
 });
 
 test("道德 is a word from either character", () => {

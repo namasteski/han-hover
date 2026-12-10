@@ -63,7 +63,7 @@ try {
   await page.waitForFunction(() => {
     const host = document.getElementById("han-hover-root");
     const text = host?.shadowRoot?.textContent || "";
-    return text.includes("mín") && text.includes("Unihan");
+    return text.includes("mín") && /stroke/i.test(text) && text.includes("Original Chinese");
   }, { timeout: 20000 });
 
   const popup = await page.evaluate(() => document.getElementById("han-hover-root").shadowRoot.textContent);

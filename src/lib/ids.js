@@ -38,6 +38,38 @@ export function parseIDS(sequence) {
   return tree;
 }
 
+const LAYOUT = {
+  "⿰": ["left", "right"],
+  "⿱": ["above", "below"],
+  "⿲": ["left", "middle", "right"],
+  "⿳": ["above", "middle", "below"],
+  "⿴": ["outside", "inside"],
+  "⿵": ["above and around", "inside"],
+  "⿶": ["below and around", "inside"],
+  "⿷": ["left and around", "inside"],
+  "⿸": ["upper left and around", "inside"],
+  "⿹": ["upper right and around", "inside"],
+  "⿺": ["lower left and around", "inside"],
+  "⿼": ["right and around", "inside"],
+  "⿽": ["lower right and around", "inside"],
+};
+
+export function plainLayout(node, glossOf = () => "") {
+  if (!node) return "";
+  if (node.leaf) {
+    const gloss = glossOf(node.leaf);
+    return gloss ? `${node.leaf} (${gloss})` : node.leaf;
+  }
+  const kids = (node.kids || []).map((kid) => plainLayout(kid, glossOf));
+  if (node.op === "⿻") return `${kids[0] || "?"} overlaid with ${kids[1] || "?"}`;
+  if (node.op === "㇯") return `${kids[0] || "?"} with ${kids[1] || "?"} removed`;
+  if (node.op === "⿾") return `mirrored ${kids[0] || "?"}`;
+  if (node.op === "⿿") return `rotated ${kids[0] || "?"}`;
+  const labels = LAYOUT[node.op];
+  if (!labels) return kids.filter(Boolean).join(", ");
+  return labels.map((label, index) => `${label}: ${kids[index] || "?"}`).join(", ");
+}
+
 export function collectLeaves(tree, into = []) {
   if (!tree) return into;
   if (tree.leaf) {
@@ -61,6 +93,8 @@ export function describeIDS(stored, components) {
   return {
     sequence: expanded || raw,
     approximate,
+    tree,
+    plain: plainLayout(tree),
     parts: parts.length ? parts : Array.from(raw).filter((ch) => !BINARY.has(ch) && !TERNARY.has(ch) && !UNARY.has(ch) && ch !== "〾"),
   };
 }

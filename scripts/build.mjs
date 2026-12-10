@@ -56,8 +56,10 @@ const cedict = parseCedict(path.join(cache, "cedict.txt.gz"));
 const unihan = await parseUnihan(path.join(cache, "unihan"));
 const ids = parseIds(path.join(cache, "IDS.TXT"));
 execFileSync("python3", [path.join(root, "scripts", "extract_extra.py")], { stdio: "inherit" });
+execFileSync("python3", [path.join(root, "scripts", "translate_glosses.py")], { stdio: "inherit" });
 const extra = JSON.parse(readFileSync(path.join(cache, "extra-glosses.json"), "utf8"));
-const payload = assemble(cedict, unihan, ids, extra);
+const translated = JSON.parse(readFileSync(path.join(cache, "translations.json"), "utf8"));
+const payload = assemble(cedict, unihan, ids, extra, translated);
 const json = JSON.stringify(payload);
 const gz = gzipSync(Buffer.from(json), { level: 9 });
 
@@ -368,7 +370,20 @@ function chooseIds(sequences) {
   return sequences[0];
 }
 
-function assemble(cedict, unihan, ids, extra) {
+function packTranslations(translated) {
+  const labels = { sw: "說文解字", kx: "康熙字典", zw: "維基詞典" };
+  const packed = {};
+  for (const bucket of ["sw", "kx", "zw"]) {
+    for (const [key, item] of Object.entries(translated[bucket] || {})) {
+      if (!item?.en) continue;
+      packed[key] = packed[key] || [];
+      packed[key].push({ label: labels[bucket], en: item.en, zh: item.zh });
+    }
+  }
+  return packed;
+}
+
+function assemble(cedict, unihan, ids, extra, translated) {
   const codePoints = [...unihan.seen].sort((a, b) => a - b);
   const rs = codePoints.map((codePoint) => unihan.rs.get(codePoint) || "");
   const u = {};
@@ -397,9 +412,7 @@ function assemble(cedict, unihan, ids, extra) {
       classical: "說文解字 · 康熙字典 · 維基詞典",
     },
     wk: extra.wk,
-    sw: extra.sw,
-    kx: extra.kx,
-    zw: extra.zw,
+    tr: packTranslations(translated),
     blocks: CJK_BLOCKS,
     entries: cedict.entries,
     idx: cedict.idx,
@@ -501,6 +514,17 @@ Andrew West. Sequences describe a source glyph (this build prefers a
 China G source, then Taiwan T, when the file marks one). They are not a
 dictionary definition. Extension J characters added after Unicode 16 may
 have no IDS and fall back to the Unihan radical-stroke index.
+
+English translations of Chinese glosses
+---------------------------------------
+Where a character has no English entry in CC-CEDICT, Unihan, or English
+Wiktionary, the card leads with an English line assembled from the Chinese
+quotation. Each Chinese word is replaced with the English already recorded
+for that word in CC-CEDICT, Unihan kDefinition, or English Wiktionary.
+Fanqie spellings are labeled as fanqie, and the Unihan Mandarin reading is
+added when one exists. “X本字” is rendered as “original form of X”.
+The original Chinese is kept under “Original Chinese”. No meaning is added
+that those sources do not state.
 
 English Wiktionary
 ------------------

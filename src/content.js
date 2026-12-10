@@ -194,23 +194,20 @@ function renderResult(result, dict) {
     nodes.push(el("p", "alt", `${item.relation}: ${item.char}${py}${def}`));
   }
 
-  for (const item of result.classical || []) {
+  for (const item of result.translations || []) {
     const block = el("div", "unihan");
-    block.append(el("span", "label", item.label));
-    block.append(el("div", "", item.text));
+    block.append(el("span", "label", `Translation of ${item.label}`));
+    block.append(el("div", "def", item.en));
+    const details = el("details", "original");
+    details.append(el("summary", "", "Original Chinese"), el("p", "", item.zh));
+    block.append(details);
     nodes.push(block);
   }
 
-  if (result.ids) {
+  if (result.ids?.plain) {
     const block = el("div", "ids");
-    block.append(el("span", "label", result.ids.approximate ? "Approximate components" : "Components"));
-    block.append(el("div", "", result.ids.sequence));
-    for (const part of result.ids.parts) {
-      const line = el("div", "part");
-      line.append(el("b", "", part.char));
-      if (part.gloss) line.append(document.createTextNode(part.gloss));
-      block.append(line);
-    }
+    block.append(el("span", "label", result.ids.approximate ? "Approximate parts" : "Parts"));
+    block.append(el("div", "", result.ids.plain));
     nodes.push(block);
   }
 

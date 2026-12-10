@@ -35,12 +35,12 @@ The sample page `demo/chapter14.html` is inside the folder. To open a file from 
 
 捪 is U+636A. It is the graph printed for the Mawangdui silk line of Tao Te Ching chapter 14, 捪之而弗得, where the received Wang Bi text has 搏.
 
-Unicode 18’s Unihan database records the Mandarin reading **mín** and does not record an English `kDefinition`. English Wiktionary has no entry either. The card quotes two Chinese dictionaries instead:
+Unicode 18 records the reading **mín** and has no English `kDefinition`. English Wiktionary has no entry either. The card therefore leads with an English translation of the Chinese dictionaries:
 
-- **說文解字:** 撫也。从手昏聲。一曰摹也。
-- **康熙字典:** 【唐韻】武巾切。㨉本字。【說文】从手昏聲。
+- **Translation of 說文解字:** to comfort, to console, to stroke, or to pat (撫); also, to imitate, to copy, to trace, or to duplicate (摹). Written with 手; 昏 gives the sound.
+- **Translation of 康熙字典:** Original form of 㨉. Pronounced mín. Tangyun: fanqie 武巾切.
 
-It also shows the Unihan reading mín, the other Unihan readings, and a note on the chapter 14 textual variant. The Chinese sentences are copied from those books. They are not an English translation.
+The original Chinese stays under **Original Chinese**. The English uses the meanings already recorded for 撫 and 摹. It does not add a sense those records do not have.
 
 ## Where the data comes from
 
@@ -59,23 +59,27 @@ The full notices are in `DATA-LICENSES.txt` inside the extension folder.
 
 The check walks all 102,999 ideographs that Unihan 18.0.0 lists in the CJK Unified Ideograph blocks (the main block and Extensions A–J) and the CJK compatibility ideograph blocks. Each one returns a card. The count of empty results is 0 (100%).
 
-The same characters, before these dictionaries were added and after:
+“Before” is the card when a Chinese quotation could lead. “After” is the card once those quotations are translated into English. A Chinese quotation that could not be translated without guessing no longer leads the card.
 
 | What the card leads with | Before | Before share | After | After share |
 | --- | ---: | ---: | ---: | ---: |
-| CC-CEDICT entry for that character | 14,376 | 14.0% | 14,376 | 14.0% |
-| Unihan English `kDefinition` | 9,897 | 9.6% | 9,897 | 9.6% |
-| English Wiktionary | — | — | 4,450 | 4.3% |
-| Meaning of a Unihan variant | 875 | 0.8% | 1,680 | 1.6% |
-| Classical Chinese gloss (說文解字 or 康熙字典) | — | — | 25,722 | 25.0% |
-| Chinese Wiktionary gloss | — | — | 8,547 | 8.3% |
-| Component breakdown only | 73,353 | 71.2% | 38,128 | 37.0% |
-| Radical and stroke count only | 4,493 | 4.4% | 198 | 0.2% |
-| Code point and block name only | 5 | under 0.1% | 1 | under 0.1% |
+| CC-CEDICT | 14,376 | 14.0% | 14,376 | 14.0% |
+| Unihan English | 9,897 | 9.6% | 9,897 | 9.6% |
+| English Wiktionary | 4,450 | 4.3% | 4,450 | 4.3% |
+| Unihan variant | 1,680 | 1.6% | 1,680 | 1.6% |
+| English translation of a Chinese gloss | — | — | 17,430 | 16.9% |
+| Chinese gloss, untranslated | 34,269 | 33.3% | — | — |
+| Component breakdown only | 38,128 | 37.0% | 50,765 | 49.3% |
+| Radical and stroke count only | 198 | 0.2% | 4,397 | 4.3% |
+| Code point and block name only | 1 | under 0.1% | 4 | under 0.1% |
 
-A dictionary gloss now leads the card for 64,672 characters (62.8%), up from 25,148 (24.4%). Another 49,092 characters show a Shuowen or Kangxi quotation somewhere on the card, including characters that already have an English gloss. Component-only cards fell from 73,353 to 38,128.
+Cards that lead with English: **47,833 (46.4%)**. Another 37,221 characters show a translation somewhere on the card, including characters that already have CC-CEDICT.
 
-The packaged extension is 12.3 MB, up from 7.4 MB. Most of the added size is the classical text.
+**55,166 characters (53.6%) still have no English definition.** They show their parts in words, such as “left: 扌 (hand), right: 昏 (dusk)”, or a radical, or only the code point. No definition was invented for them. No further openly licensed English dictionary turned up that covers this remainder. It is mostly characters from the CJK extension blocks.
+
+The packaged extension is 12.7 MB.
+
+Character shapes are described in words. The layout marks such as ⿰ are not shown, so a missing font cannot leave a dotted box.
 
 Unihan itself contains an English `kDefinition` for 23,310 characters. When that character is also a CC-CEDICT headword, the card shows the CC-CEDICT gloss. Words of more than one character, such as 道德 and 玄之又玄, are answered from CC-CEDICT and are not part of the single-character counts above.
 
@@ -83,8 +87,8 @@ Unihan itself contains an English `kDefinition` for 23,310 characters. When that
 
 - Chrome does not run this extension on its own pages (`chrome://`), the Chrome Web Store, or the built-in PDF viewer.
 - A very rare character may appear as an empty box if Windows has no font for it. The pronunciation and the English text still appear. For characters in the extension blocks, a free font such as Hanazono Mincho covers many of them.
-- The BabelStone IDS file covers Unicode 16, through Extension I. Characters added in Extension J can lack a component breakdown and then show the radical, or only the code point. One character, after every dictionary above, still has only a code point and a block name.
-- A classical gloss is the book’s own Chinese, sometimes only a fanqie spelling and a note about the shape. It is not an English translation.
+- The BabelStone IDS file covers Unicode 16, through Extension I. Characters added in Extension J can lack a component breakdown and then show the radical, or only the code point.
+- An English line is built by substituting the English already on file for each Chinese word in the quotation. A two-character phrase that is not itself a dictionary entry is glossed word by word, so the English can be stiff. Chinese Wiktionary lines that are only stroke counts are skipped. The original sentence stays under Original Chinese.
 - An IDS line describes how a source glyph is built. For 捪 the China and Taiwan form in that file is ⿰扌昏. Your font may draw the character differently.
 - When two dictionary words of the same length both cover the character under the mouse, the card uses the one that starts further left.
 - The manuscript note is a short pointer to published sources. It is not a full critical apparatus, and it appears for 捪, or for 搏 and 摶 only when the surrounding text contains the chapter 14 phrase.
