@@ -4,6 +4,19 @@ Han Hover is a Chrome extension. When you rest the mouse on Chinese writing, a s
 
 It is built for reading older texts such as the Tao Te Ching, where a character may be rare. Every Chinese character that Unicode has assigned in the current Unihan list produces a card. Common words such as 道德 come from a word dictionary. A character with no dictionary entry still shows a reading, a variant, a component breakdown, or at least its code point and radical.
 
+## License
+
+This project is licensed under [Creative Commons Attribution-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/) (CC BY-SA 4.0). The dictionary shipped in the extension is an adaptation of CC-CEDICT and of English and Chinese Wiktionary. Those sources are CC BY-SA 4.0, and ShareAlike requires the adaptation, and this package with it, to stay under CC BY-SA 4.0. Wiktionary is also offered under the GNU Free Documentation License. This project distributes the Wiktionary excerpts under CC BY-SA 4.0, which that dual license allows.
+
+The other sources keep their own terms, which allow them to be included here:
+
+- The 說文解字 dataset is Apache License 2.0. The classical text is in the public domain.
+- The 康熙字典 workbook is MIT License. The Kangxi text is in the public domain.
+- Unicode Unihan is under the Unicode License v3.
+- The BabelStone IDS file header allows use without asking permission.
+
+`DATA-LICENSES.txt` keeps those notices in full. The project license does not replace them.
+
 ## Install in Chrome on Windows
 
 1. Download `han-hover.zip`.
@@ -44,7 +57,7 @@ The original Chinese stays under **Original Chinese**. The English uses the mean
 
 ## Where the data comes from
 
-The full notices are in `DATA-LICENSES.txt` inside the extension folder.
+The full notices are in `DATA-LICENSES.txt` at the root of this repository and inside the extension folder.
 
 - **CC-CEDICT**, published by MDBG, license [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The build used the release dated 2026-12-09 (125,565 entries). Headwords, numbered pinyin, and English glosses are unchanged. The card converts numbered pinyin to tone marks. Because the index is adapted from CC-CEDICT, the dictionary data file is shared under the same CC BY-SA license.
 - **Unicode Unihan 18.0.0**, [Unicode License](https://www.unicode.org/license.txt). Readings, English `kDefinition` values, variant links, and radical-stroke numbers come from this database.
@@ -77,7 +90,7 @@ Cards that lead with English: **48,681 (47.3%)**, up from 47,833 (46.4%). Anothe
 
 **38,327 characters (37.2%) still have no dictionary gloss at all.** They show their parts in words, such as “left: 扌 (hand), right: 昏 (dusk)”, or a radical, or only the code point. No definition was invented for them.
 
-The packaged extension is 15,070,042 bytes (14.4 MB).
+The packaged extension is 15,070,125 bytes (14.4 MB).
 
 Character shapes are described in words. The layout marks such as ⿰ are not shown, so a missing font cannot leave a dotted box.
 

@@ -582,8 +582,12 @@ rewritten.
 
 Extension code
 --------------
-The extension's own program code is MIT licensed. See LICENSE in the
-source repository. The MIT license does not replace the data licenses
-above.
+The extension program and this package are licensed under
+Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+https://creativecommons.org/licenses/by-sa/4.0/
+See LICENSE in the source repository. CC BY-SA 4.0 covers the program
+and the adapted dictionary index, because that index adapts CC-CEDICT
+and Wiktionary. The upstream notices above still apply to Unihan, the
+Shuowen dataset, the Kangxi workbook, and the BabelStone IDS file.
 `;
 }

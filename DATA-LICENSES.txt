@@ -1,0 +1,172 @@
+Han Hover dictionary notices
+================================
+
+This extension works offline. The popup names the source used for each
+result. The notices below travel with the package.
+
+CC-CEDICT
+---------
+The word list is an adapted index of CC-CEDICT, published by MDBG.
+License: Creative Commons Attribution-ShareAlike 4.0 International
+https://creativecommons.org/licenses/by-sa/4.0/
+Download: https://www.mdbg.net/chinese/dictionary?page=cc-cedict
+
+Changes: entries were parsed into a compact lookup index. Traditional
+headwords, simplified headwords, numbered pinyin, and English glosses are
+preserved. No glosses were rewritten. The popup converts numbered pinyin
+to tone marks and splits traditional|simplified pairs so they are easier
+to read. Because this index is adapted from CC-CEDICT, the dictionary
+data in dictionary.json.gz is shared under CC BY-SA 4.0.
+
+The CC-CEDICT file header at build time said:
+
+# CC-CEDICT
+# Community maintained free Chinese-English dictionary.
+# 
+# Published by MDBG
+# 
+# License:
+# Creative Commons Attribution-ShareAlike 4.0 International License
+# https://creativecommons.org/licenses/by-sa/4.0/
+# 
+# Referenced works:
+# CEDICT - Copyright (C) 1997, 1998 Paul Andrew Denisowski
+# 
+# CC-CEDICT can be downloaded from:
+# https://www.mdbg.net/chinese/dictionary?page=cc-cedict
+# 
+# Additions and corrections can be sent through:
+# https://cc-cedict.org/editor/editor.php
+# 
+# For more information about CC-CEDICT see:
+# https://cc-cedict.org/wiki/
+# 
+#! version=1
+#! subversion=0
+#! format=ts
+#! charset=UTF-8
+#! entries=125565
+#! publisher=MDBG
+#! license=https://creativecommons.org/licenses/by-sa/4.0/
+#! date=2026-12-09T04:19:42Z
+#! time=1796789982
+
+Unicode Unihan
+--------------
+Unihan 18.0.0
+https://www.unicode.org/Public/18.0.0/ucd/Unihan.zip
+https://www.unicode.org/reports/tr38/
+
+UNICODE LICENSE V3
+Copyright © 1991-2026 Unicode, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of data files and any associated documentation (the "Data Files") or
+software and any associated documentation (the "Software") to deal in the
+Data Files or Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, and/or sell
+copies of the Data Files or Software, and to permit persons to whom the
+Data Files or Software are furnished to do so, provided that either
+(a) this copyright and permission notice appear with all copies of the
+Data Files or Software, or (b) this copyright and permission notice appear
+in associated Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+THIRD PARTY RIGHTS. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS
+INCLUDED IN THIS NOTICE BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT
+OR CONSEQUENTIAL DAMAGES, OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF
+USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE
+OF THE DATA FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall
+not be used in advertising or otherwise to promote the sale, use or other
+dealings in these Data Files or Software without prior written authorization
+of the copyright holder.
+
+BabelStone IDS
+--------------
+Ideographic Description Sequences by Andrew West (魏安).
+File: https://babelstone.co.uk/CJK/IDS.TXT
+File date 2025-06-27, Unicode 16.0, 97,680 entries.
+The file header says IDS sequences are facts, not creative compositions,
+and that anyone may use the data for personal or commercial purposes
+without asking permission or providing attribution. This package attributes
+it anyway. The header also says the file draws on IDS data from Kawabata
+Taichi, John Knightley, Andrew West, and IRG submissions, edited by
+Andrew West. Sequences describe a source glyph (this build prefers a
+China G source, then Taiwan T, when the file marks one). They are not a
+dictionary definition. Extension J characters added after Unicode 16 may
+have no IDS and fall back to the Unihan radical-stroke index.
+
+English translations of Chinese glosses
+---------------------------------------
+Where a character has no English entry in CC-CEDICT, Unihan, or English
+Wiktionary, the card leads with an English line assembled from the Chinese
+quotation. Each Chinese word is replaced with the English already recorded
+for that word in CC-CEDICT, Unihan kDefinition, or English Wiktionary.
+Fanqie spellings are labeled as fanqie, and the Unihan Mandarin reading is
+added when one exists. “X本字” is rendered as “original form of X”.
+The original Chinese is kept under “Original Chinese”. No meaning is added
+that those sources do not state.
+
+English Wiktionary
+------------------
+English glosses are taken from the English Wiktionary extract published by
+kaikki.org (wiktextract), file kaikki.org-dictionary-Chinese.jsonl, from the
+enwiktionary dump dated 2026-10-01.
+https://kaikki.org/dictionary/Chinese/index.html
+https://kaikki.org/dictionary/rawdata.html
+Wiktionary text is dual-licensed under CC BY-SA 4.0 and the GNU Free
+Documentation License.
+https://creativecommons.org/licenses/by-sa/4.0/
+https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use
+
+Changes: only single-character Chinese entries with a real English gloss
+were kept. Glosses that say only “Han character” were dropped. Up to four
+glosses are joined. No gloss was rewritten or translated.
+
+Chinese Wiktionary
+------------------
+Chinese glosses are taken from the Chinese Wiktionary extract published by
+kaikki.org, file zh-extract.jsonl.gz, from the zhwiktionary dump dated
+2026-11-01.
+https://kaikki.org/dictionary/downloads/zh/zh-extract.jsonl.gz
+Same CC BY-SA 4.0 and GFDL terms as Wiktionary.
+
+Changes: only single-character entries with a gloss were kept. Entries
+marked no-gloss were dropped. The stored text is an excerpt of at most
+180 characters. No gloss was rewritten or translated.
+
+說文解字
+--------
+The Shuowen Jiezi explanations come from the shuowenjiezi/shuowen dataset,
+Copyright 2019 Shuowen.org, Apache License 2.0.
+https://github.com/shuowenjiezi/shuowen
+https://www.apache.org/licenses/LICENSE-2.0
+The classical Shuowen text itself is in the public domain. The Apache
+license applies to that dataset. Explanations are copied and, when longer
+than the popup can show, cut at a sentence boundary. They are not
+translated.
+
+康熙字典
+--------
+Kangxi Dictionary explanations come from the kx_full.xlsx dataset by
+Samson Hoi, MIT License, Copyright (c) 2021 Samson Hoi.
+https://github.com/samsonhoi/kangxi-dictionary
+The Kangxi text itself is in the public domain. The MIT license applies
+to that dataset. The card shows an excerpt of the 康熙字典解釋 field,
+cut on a punctuation mark when the entry is long. The wording is not
+rewritten.
+
+Extension code
+--------------
+The extension program and this package are licensed under
+Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+https://creativecommons.org/licenses/by-sa/4.0/
+See LICENSE in the source repository. CC BY-SA 4.0 covers the program
+and the adapted dictionary index, because that index adapts CC-CEDICT
+and Wiktionary. The upstream notices above still apply to Unihan, the
+Shuowen dataset, the Kangxi workbook, and the BabelStone IDS file.
