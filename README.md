@@ -59,7 +59,7 @@ The full notices are in `DATA-LICENSES.txt` inside the extension folder.
 
 The check walks all 102,999 ideographs that Unihan 18.0.0 lists in the CJK Unified Ideograph blocks (the main block and Extensions A–J) and the CJK compatibility ideograph blocks. Each one returns a card. The count of empty results is 0 (100%).
 
-“Before” is the card when a Chinese quotation could lead. “After” is the card once those quotations are translated into English. A Chinese quotation that could not be translated without guessing no longer leads the card.
+“Before” is the previous build, where a Chinese gloss that could not be turned into English was dropped. “After” keeps that gloss.
 
 | What the card leads with | Before | Before share | After | After share |
 | --- | ---: | ---: | ---: | ---: |
@@ -67,17 +67,17 @@ The check walks all 102,999 ideographs that Unihan 18.0.0 lists in the CJK Unifi
 | Unihan English | 9,897 | 9.6% | 9,897 | 9.6% |
 | English Wiktionary | 4,450 | 4.3% | 4,450 | 4.3% |
 | Unihan variant | 1,680 | 1.6% | 1,680 | 1.6% |
-| English translation of a Chinese gloss | — | — | 17,430 | 16.9% |
-| Chinese gloss, untranslated | 34,269 | 33.3% | — | — |
-| Component breakdown only | 38,128 | 37.0% | 50,765 | 49.3% |
-| Radical and stroke count only | 198 | 0.2% | 4,397 | 4.3% |
-| Code point and block name only | 1 | under 0.1% | 4 | under 0.1% |
+| English translation of a Chinese gloss | 17,430 | 16.9% | 18,278 | 17.7% |
+| Original Chinese gloss, when no English translation exists | — | — | 15,991 | 15.5% |
+| Component breakdown only | 50,765 | 49.3% | 38,128 | 37.0% |
+| Radical and stroke count only | 4,397 | 4.3% | 198 | 0.2% |
+| Code point and block name only | 4 | under 0.1% | 1 | under 0.1% |
 
-Cards that lead with English: **47,833 (46.4%)**. Another 37,221 characters show a translation somewhere on the card, including characters that already have CC-CEDICT.
+Cards that lead with English: **48,681 (47.3%)**, up from 47,833 (46.4%). Another 15,991 lead with the original Chinese gloss, labeled with Shuowen, Kangxi, or Chinese Wiktionary, plus any cited-word English that is reliable. Component-only cards are back to 38,128, the same set as before the translations were added.
 
-**55,166 characters (53.6%) still have no English definition.** They show their parts in words, such as “left: 扌 (hand), right: 昏 (dusk)”, or a radical, or only the code point. No definition was invented for them. No further openly licensed English dictionary turned up that covers this remainder. It is mostly characters from the CJK extension blocks.
+**38,327 characters (37.2%) still have no dictionary gloss at all.** They show their parts in words, such as “left: 扌 (hand), right: 昏 (dusk)”, or a radical, or only the code point. No definition was invented for them.
 
-The packaged extension is 12.7 MB.
+The packaged extension is 15,070,042 bytes (14.4 MB).
 
 Character shapes are described in words. The layout marks such as ⿰ are not shown, so a missing font cannot leave a dotted box.
 
@@ -88,7 +88,7 @@ Unihan itself contains an English `kDefinition` for 23,310 characters. When that
 - Chrome does not run this extension on its own pages (`chrome://`), the Chrome Web Store, or the built-in PDF viewer.
 - A very rare character may appear as an empty box if Windows has no font for it. The pronunciation and the English text still appear. For characters in the extension blocks, a free font such as Hanazono Mincho covers many of them.
 - The BabelStone IDS file covers Unicode 16, through Extension I. Characters added in Extension J can lack a component breakdown and then show the radical, or only the code point.
-- An English line is built by substituting the English already on file for each Chinese word in the quotation. A two-character phrase that is not itself a dictionary entry is glossed word by word, so the English can be stiff. Chinese Wiktionary lines that are only stroke counts are skipped. The original sentence stays under Original Chinese.
+- An English line is built only from dictionary entries and fixed templates. Phrases use the longest matching word in CC-CEDICT or Wiktionary. Function words such as 之, 也, 者, and 曰 are skipped, and stock Shuowen formulas (从 X Y聲, 一曰, 讀若, 古文, 籀文, 從某省) use a fixed English sentence. A phrase that is still not a dictionary entry is glossed word by word, so the English can be stiff. 微’s 隱行 comes out as “secret, hidden, row, line” because 行’s common dictionary sense is “row.” Chinese Wiktionary lines that are only stroke counts are skipped. A quotation with no reliable English is kept in the original Chinese. The original sentence also stays under Original Chinese when an English line exists.
 - An IDS line describes how a source glyph is built. For 捪 the China and Taiwan form in that file is ⿰扌昏. Your font may draw the character differently.
 - When two dictionary words of the same length both cover the character under the mouse, the card uses the one that starts further left.
 - The manuscript note is a short pointer to published sources. It is not a full critical apparatus, and it appears for 捪, or for 搏 and 摶 only when the surrounding text contains the chapter 14 phrase.

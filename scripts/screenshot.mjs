@@ -66,10 +66,17 @@ try {
     return text.includes("mín") && /stroke/i.test(text) && text.includes("Original Chinese");
   }, { timeout: 20000 });
 
-  const popup = await page.evaluate(() => document.getElementById("han-hover-root").shadowRoot.textContent);
-  if (!popup.includes("mín")) throw new Error("popup missing mín");
-  if (!popup.includes("捪")) throw new Error("popup missing 捪");
-  console.log("popup ok", popup.slice(0, 180).replace(/\s+/g, " "));
+  const minPopup = await page.evaluate(() => document.getElementById("han-hover-root").shadowRoot.textContent);
+  if (!minPopup.includes("mín") || !minPopup.includes("捪")) throw new Error("chapter 14 popup missing 捪");
+  console.log("chapter 14 ok");
+
+  await page.mouse.move(10, 10);
+  await page.waitForFunction(() => document.getElementById("han-hover-root").style.display === "none", { timeout: 3000 });
+  await hover("#yi");
+  await page.waitForFunction(() => {
+    const text = document.getElementById("han-hover-root")?.shadowRoot?.textContent || "";
+    return /people of the east/i.test(text);
+  }, { timeout: 5000 });
   await page.screenshot({ path: shot });
   console.log("screenshot", shot);
 

@@ -234,7 +234,9 @@ export function lookup(dict, text, index = 0, nearby = "") {
   }
 
   const translations = isSingle ? translationEntries(dict, codePoint, hasEnglish) : [];
-  for (const item of translations) sources.push(`Translation of ${item.label}`);
+  for (const item of translations) {
+    sources.push(item.en ? `Translation of ${item.label}` : item.label);
+  }
 
   const showIds = !hasEnglish && !variantMeaning && !translations.length;
   let ids = null;
@@ -259,7 +261,8 @@ export function lookup(dict, text, index = 0, nearby = "") {
   let tier = "codepoint";
   if (radicalText) tier = "radical";
   if (ids) tier = "ids";
-  if (translations.length) tier = "translated";
+  if (translations.some((item) => item.zh) && !translations.some((item) => item.en)) tier = "chinese";
+  if (translations.some((item) => item.en)) tier = "translated";
   if (variantMeaning) tier = "variant";
   if (wiktionary) tier = "wiktionary";
   if (unihanDefinition) tier = "unihan";
@@ -322,7 +325,11 @@ function clipText(text, limit) {
 
 function translationEntries(dict, codePoint, hasEnglish) {
   const items = dict.tr?.[hexUpper(codePoint)] || [];
-  return items.filter((item) => item.en && (item.label !== "維基詞典" || !hasEnglish));
+  return items.filter((item) => {
+    if (!item.zh && !item.en) return false;
+    if (item.label === "維基詞典" && hasEnglish) return false;
+    return true;
+  });
 }
 
 function tinyGloss(dict, part) {
@@ -357,7 +364,10 @@ export function renderText(result) {
   for (const item of result.cedict || []) lines.push(item.pinyin, item.gloss);
   if (result.unihanDefinition) lines.push(result.unihanDefinition);
   if (result.wiktionary) lines.push(result.wiktionary);
-  for (const item of result.translations || []) lines.push(`Translation of ${item.label}`, item.en, item.zh);
+  for (const item of result.translations || []) {
+    if (item.en) lines.push(`Translation of ${item.label}`, item.en, item.zh);
+    else lines.push(item.label, item.zh, item.partial);
+  }
   if (result.otherReadings) lines.push(result.otherReadings);
   if (result.indexes) lines.push(result.indexes);
   if (result.variantMeaning) {
@@ -405,6 +415,7 @@ export function coverage(dict) {
     wiktionary: 0,
     variant: 0,
     translated: 0,
+    chinese: 0,
     ids: 0,
     radical: 0,
     codepoint: 0,

@@ -196,11 +196,17 @@ function renderResult(result, dict) {
 
   for (const item of result.translations || []) {
     const block = el("div", "unihan");
-    block.append(el("span", "label", `Translation of ${item.label}`));
-    block.append(el("div", "def", item.en));
-    const details = el("details", "original");
-    details.append(el("summary", "", "Original Chinese"), el("p", "", item.zh));
-    block.append(details);
+    if (item.en) {
+      block.append(el("span", "label", `Translation of ${item.label}`));
+      block.append(el("div", "def", item.en));
+      const details = el("details", "original");
+      details.append(el("summary", "", "Original Chinese"), el("p", "", item.zh));
+      block.append(details);
+    } else {
+      block.append(el("span", "label", item.label));
+      block.append(el("div", "def", item.zh));
+      if (item.partial) block.append(el("p", "alt", item.partial));
+    }
     nodes.push(block);
   }
 

@@ -8,10 +8,11 @@
     "unihan": 9897,
     "wiktionary": 4450,
     "variant": 1680,
-    "translated": 17430,
-    "ids": 50765,
-    "radical": 4397,
-    "codepoint": 4,
+    "translated": 18278,
+    "chinese": 15991,
+    "ids": 38128,
+    "radical": 198,
+    "codepoint": 1,
     "empty": 0
   },
   "overlap": {
@@ -19,8 +20,8 @@
     "unihan": 9897,
     "wiktionary": 4450,
     "variant": 1680,
-    "translated": 37221,
-    "ids": 50765,
+    "translated": 57905,
+    "ids": 38128,
     "radical": 102968
   }
 }

@@ -375,9 +375,14 @@ function packTranslations(translated) {
   const packed = {};
   for (const bucket of ["sw", "kx", "zw"]) {
     for (const [key, item] of Object.entries(translated[bucket] || {})) {
-      if (!item?.en) continue;
+      if (!item?.zh && !item?.en) continue;
       packed[key] = packed[key] || [];
-      packed[key].push({ label: labels[bucket], en: item.en, zh: item.zh });
+      packed[key].push({
+        label: labels[bucket],
+        en: item.en || "",
+        zh: item.zh || "",
+        partial: item.partial || "",
+      });
     }
   }
   return packed;

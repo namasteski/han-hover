@@ -36,6 +36,34 @@ test("捪 has Unihan pinyin mín and an English translation of Shuowen", () => {
   assert.ok(result.note);
 });
 
+test("夷 translates 東方之人 as people of the east", () => {
+  const result = lookup(dict, "夷", 0);
+  const shuowen = result.translations.find((item) => item.label === "說文解字");
+  assert.ok(shuowen);
+  assert.match(shuowen.en, /flat|level/);
+  assert.match(shuowen.en, /people of the east/i);
+  assert.match(shuowen.zh, /東方之人/);
+});
+
+test("搏 keeps Unihan seize and translates 索持 with grasp", () => {
+  const result = lookup(dict, "搏", 0);
+  assert.match(result.cedict.map((item) => item.gloss).join(" "), /seize/i);
+  const shuowen = result.translations.find((item) => item.label === "說文解字");
+  assert.ok(shuowen);
+  assert.match(shuowen.en, /grasp/);
+  assert.match(shuowen.en, /search|demand/);
+  assert.match(shuowen.zh, /索持/);
+});
+
+test("一 keeps the Shuowen sentence even without an English translation of it", () => {
+  const result = lookup(dict, "一", 0);
+  assert.equal(result.tier, "cedict");
+  const shuowen = result.translations.find((item) => item.label === "說文解字");
+  assert.ok(shuowen);
+  assert.match(shuowen.zh, /惟初太始/);
+  assert.equal(shuowen.en, "");
+});
+
 test("道 comes from CC-CEDICT", () => {
   const result = lookup(dict, "道", 0);
   assert.equal(result.matched, "道");

@@ -18,7 +18,7 @@ EXTRA = CACHE / "extra-glosses.json"
 CEDICT = CACHE / "cedict.txt.gz"
 UNIHAN = CACHE / "unihan" / "Unihan_Readings.txt"
 OUT = CACHE / "translations.json"
-VERSION = 9
+VERSION = 13
 
 HAN = re.compile(r"[\u3400-\u9fff\U00020000-\U0003ffff]")
 FANGIE = re.compile(r"([\u3400-\u9fff\U00020000-\U0002ffff]{2})切")
@@ -28,9 +28,7 @@ ANCIENT = re.compile(r"〔古文〕([\u3400-\u9fff\U00020000-\U0002ffff]+)")
 BOOK = re.compile(r"【([^】]{1,12})】")
 
 SKIP_SHUOWEN = re.compile(r"^凡.+之屬皆从")
-STRUCT = re.compile(
-    r"^从([\u3400-\u9fff\U00020000-\U0002ffff]+)([\u3400-\u9fff\U00020000-\U0002ffff])聲$"
-)
+SKIP_WORDS = set("之也者曰而其乃則即亦又與与於于兮焉哉乎的了")
 
 
 def load_cedict():
@@ -42,11 +40,12 @@ def load_cedict():
             match = re.match(r"^(\S+)\s+(\S+)\s+\[[^\]]+\]\s+/(.+)/", line.strip())
             if not match:
                 continue
+            pinyin = re.search(r"\[([^\]]+)\]", line).group(1).split()[0]
             gloss = " / ".join(part.strip() for part in match.group(3).split("/") if part.strip())
             for key in (match.group(1), match.group(2)):
                 words.setdefault(key, [])
-                if gloss not in words[key]:
-                    words[key].append(gloss)
+                if all(existing[1] != gloss for existing in words[key]):
+                    words[key].append((pinyin, gloss))
     return words
 
 
@@ -85,7 +84,8 @@ def bad_sense(chunk):
         or "marks preceding" in low
         or "bound form" == low
         or low.startswith("cl:")
-        or low in {"germany", "france", "japan", "america"}
+        or low in {"germany", "france", "japan", "america", "german"}
+        or low.startswith("german ")
         or "taiwan pr" in low
     )
 
@@ -113,13 +113,18 @@ class Lexicon:
     def reading(self, char):
         return self.mandarin.get(char, "")
 
+    def ranked(self, word):
+        rows = list(self.cedict.get(word, []))
+        rows.sort(key=lambda row: (row[0][:1].isupper(), "surname" in row[1].lower()))
+        return rows
+
     def senses(self, word):
         if not word:
             return []
         found = []
-        entries = self.cedict.get(word, [])
-        if entries:
-            found.extend(shorten(entries[0]))
+        ranked = self.ranked(word)
+        if ranked:
+            found.extend(shorten(ranked[0][1], limit=4))
         if len(word) == 1:
             definition = self.defs.get(word)
             if definition:
@@ -137,9 +142,15 @@ class Lexicon:
             deduped.append(item)
         return deduped[:4]
 
+    def short_phrase(self, word):
+        pieces = self.senses(word)[:2]
+        if not pieces:
+            return ""
+        return pieces[0] if len(pieces) == 1 else ", ".join(pieces)
+
     def short_verb(self, word):
         verbs = []
-        for gloss in self.cedict.get(word, [])[:6]:
+        for _pinyin, gloss in self.ranked(word)[:6]:
             for piece in shorten(gloss, limit=8):
                 if piece.lower().startswith("to "):
                     verbs.append(piece)
@@ -152,7 +163,7 @@ class Lexicon:
         return sorted(verbs, key=len)[0]
 
     def first_kind(self, word, verb):
-        for gloss in self.cedict.get(word, [])[:4]:
+        for _pinyin, gloss in self.ranked(word)[:4]:
             for piece in shorten(gloss, limit=4):
                 is_verb = piece.lower().startswith("to ")
                 if is_verb == verb:
@@ -169,45 +180,80 @@ class Lexicon:
         senses = self.senses(word)
         if not senses:
             return ""
-        if any(item.lower().startswith("to ") for item in senses):
-            senses = [
-                item if item.lower().startswith("to ") or " " in item else f"to {item}"
-                for item in senses
-            ]
         if len(senses) == 1:
             return senses[0]
         return ", ".join(senses[:-1]) + ", or " + senses[-1]
+
+
+def segment_phrase(text, lexicon):
+    chars = list(text)
+    index = 0
+    pieces = []
+    while index < len(chars):
+        if chars[index] in SKIP_WORDS or chars[index] in "，、。； ":
+            index += 1
+            continue
+        found = 0
+        for length in range(min(8, len(chars) - index), 1, -1):
+            word = "".join(chars[index : index + length])
+            if any(char in SKIP_WORDS for char in word):
+                continue
+            gloss = lexicon.short_phrase(word)
+            if gloss and han_count(gloss) == 0:
+                pieces.append(gloss)
+                found = length
+                break
+        if found:
+            index += found
+            continue
+        gloss = lexicon.short_phrase(chars[index])
+        if gloss and han_count(gloss) == 0:
+            pieces.append(gloss)
+        index += 1
+    return pieces
 
 
 def translate_predicate(body, lexicon):
     body = body.strip(" ，、")
     if not body or SKIP_SHUOWEN.match(body):
         return ""
+    if body.startswith("一曰"):
+        rest = translate_predicate(body[2:].strip(" ，、"), lexicon)
+        return f"also, {rest}" if rest else ""
     if (body.endswith("貌") or body.endswith("皃")) and len(body) <= 4:
         stem = body[:-1]
-        gloss = lexicon.phrase(stem) or stem
+        gloss = lexicon.short_phrase(stem) or stem
         return f"the appearance of {gloss}"
     if body.endswith("意") and 1 < len(body) <= 4:
         stem = body[:-1]
-        gloss = lexicon.phrase(stem) or stem
+        gloss = lexicon.short_phrase(stem) or stem
         return f"the idea of {gloss}"
+    people = re.fullmatch(r"(.+?)之人", body)
+    if people:
+        place = lexicon.short_phrase(people.group(1))
+        if place and han_count(place) == 0:
+            place = re.sub(r"^(the|a|an)\s+", "", place, flags=re.I).split(",")[0].strip()
+            return f"people of the {place}"
     if body.startswith("所") and len(body) >= 3:
         verb_text = lexicon.short_verb(body[1])
         noun_text = lexicon.first_kind(body[-1], False)
         if verb_text.startswith("to ") and noun_text and not noun_text.lower().startswith("to "):
             return f"the {noun_text} that one {third_person(verb_text[3:])}"
-    whole = lexicon.phrase(body)
-    if whole and han_count(whole) == 0:
-        return f"{whole} ({body})" if len(body) <= 2 else whole
-    han_chars = [char for char in body if HAN.match(char)]
-    if 2 <= len(han_chars) <= 4 and all(lexicon.senses(char) for char in han_chars):
-        verbs = [lexicon.first_kind(char, True) for char in han_chars]
-        if all(bit.lower().startswith("to ") and han_count(bit) == 0 for bit in verbs):
-            return ", ".join(verbs) + f" ({body})"
-        bits = [lexicon.first_kind(char, False) for char in han_chars]
-        if bits and all(bit and han_count(bit) == 0 for bit in bits):
-            return ", ".join(bits) + f" ({body})"
-    return ""
+    if len(body) == 1:
+        whole = lexicon.phrase(body)
+        if whole and han_count(whole) == 0:
+            return f"{whole} ({body})"
+    whole = lexicon.short_phrase(body)
+    if whole and han_count(whole) == 0 and len(body) == 2:
+        return whole
+    bits = segment_phrase(body, lexicon)
+    content = [char for char in body if HAN.match(char) and char not in SKIP_WORDS]
+    if not bits or len(bits) < max(1, (len(content) + 1) // 2):
+        return ""
+    text = ", ".join(bits[:4])
+    if han_count(text):
+        return ""
+    return text + (f" ({body})" if len(body) <= 6 else "")
 
 
 def shuowen_english(text, lexicon):
@@ -227,17 +273,29 @@ def shuowen_english(text, lexicon):
             if english:
                 meanings.append(("also, " if also else "") + english)
                 continue
-        structural = STRUCT.match(clause)
-        if structural:
-            graphic = structural.group(1)
-            phonetic = structural.group(2)
-            notes.append(f"Written with {graphic}; {phonetic} gives the sound")
+        if clause.endswith("聲") and clause.startswith(("从", "從")):
+            body = clause[1:-1].strip("，、 ")
+            if body:
+                phonetic = body[-1]
+                graphic = body[:-1].strip("，、 ")
+                notes.append(f"Written with {graphic}; {phonetic} gives the sound")
+                continue
+        both = re.fullmatch(r"[从從](.+?)[从從](.+)", clause)
+        if both and "聲" not in clause and "省" not in clause:
+            notes.append(f"Written with {both.group(1)} and {both.group(2)}")
             continue
-        if clause.startswith("从") and "聲" in clause:
-            notes.append(f"form note: {clause}")
+        shortened = re.fullmatch(r"[从從](.+)省", clause)
+        if shortened:
+            notes.append(f"Abbreviated from {shortened.group(1)}")
             continue
         if clause.startswith("讀若"):
-            notes.append(f"read like {clause[2:]}")
+            notes.append(f"Read like {clause[2:].strip()}")
+            continue
+        if clause.startswith("古文"):
+            notes.append(f"Ancient form {clause[2:].strip()}")
+            continue
+        if clause.startswith("籀文"):
+            notes.append(f"Zhou-script form {clause[2:].strip()}")
             continue
         if clause in {"象形", "象形也", "指事", "指事也", "會意", "會意也"}:
             label = {"象形": "a pictograph", "象形也": "a pictograph", "指事": "an indicative graph", "指事也": "an indicative graph", "會意": "a compound of meanings", "會意也": "a compound of meanings"}[clause]
@@ -400,7 +458,7 @@ def tidy(text):
 
 
 def han_count(text):
-    return len(HAN.findall(text))
+    return len(HAN.findall(re.sub(r"\([^)]*\)", "", text)))
 
 
 def acceptable(english, chinese):
@@ -411,6 +469,25 @@ def acceptable(english, chinese):
     if english.lower().strip(".") == chinese:
         return False
     return True
+
+
+def cited_partial(text, lexicon):
+    bits = []
+    for raw in re.split(r"[。；]", text):
+        clause = raw.strip(" ，、")
+        if not clause.endswith("也") or len(clause) > 6:
+            continue
+        body = clause[:-1]
+        if body.startswith("一曰"):
+            body = body[2:]
+        gloss = lexicon.short_phrase(body)
+        if gloss and han_count(gloss) == 0:
+            bits.append(f"{body}: {gloss}")
+        if len(bits) >= 4:
+            break
+    if not bits:
+        return ""
+    return "Cited words: " + "; ".join(bits) + "."
 
 
 def translate_all(extra, lexicon, cache):
@@ -424,10 +501,11 @@ def translate_all(extra, lexicon, cache):
     for bucket, _fn, is_kangxi in jobs:
         for key, chinese in extra[bucket].items():
             cached = cache.get(bucket, {}).get(key)
-            if cached and cached.get("zh") == chinese and cached.get("v") == VERSION and cached.get("en"):
-                output[bucket][key] = {"zh": chinese, "en": cached["en"], "v": VERSION}
+            if cached and cached.get("zh") == chinese and cached.get("v") == VERSION and "en" in cached:
+                output[bucket][key] = cached
                 stats[bucket][0] += 1
-                stats[bucket][1] += 1
+                if cached.get("en"):
+                    stats[bucket][1] += 1
                 continue
             if bucket == "sw":
                 english = shuowen_english(chinese, lexicon)
@@ -435,9 +513,12 @@ def translate_all(extra, lexicon, cache):
                 english = kangxi_english(chinese, lexicon, chr(int(key, 16)))
             else:
                 english = wiktionary_zh_english(chinese, lexicon)
+            if not acceptable(english, chinese):
+                english = ""
+            partial = "" if english else cited_partial(chinese, lexicon)
+            output[bucket][key] = {"zh": chinese, "en": english, "partial": partial, "v": VERSION}
             stats[bucket][0] += 1
-            if acceptable(english, chinese):
-                output[bucket][key] = {"zh": chinese, "en": english, "v": VERSION}
+            if english:
                 stats[bucket][1] += 1
     print("translation coverage", {name: {"in": total, "english": kept} for name, (total, kept) in stats.items()})
     return output
@@ -463,9 +544,18 @@ def main():
         print(f"\n== {char} {key}")
         for bucket in ("sw", "kx", "zw"):
             item = translated[bucket].get(key)
-            if item:
-                print(bucket, item["en"])
-                print("  zh:", item["zh"][:80])
+            if not item:
+                continue
+            print(bucket, item.get("en") or "(chinese only)")
+            if item.get("partial"):
+                print("  partial:", item["partial"][:160])
+            print("  zh:", item["zh"][:80])
+    restored = next(
+        (key for key, item in translated["sw"].items() if not item.get("en") and len(item.get("zh", "")) > 12),
+        "",
+    )
+    if restored:
+        print("\nRESTORED", restored, chr(int(restored, 16)), translated["sw"][restored]["zh"][:80])
 
 
 if __name__ == "__main__":
