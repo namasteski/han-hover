@@ -35,15 +35,12 @@ The sample page `demo/chapter14.html` is inside the folder. To open a file from 
 
 捪 is U+636A. It is the graph printed for the Mawangdui silk line of Tao Te Ching chapter 14, 捪之而弗得, where the received Wang Bi text has 搏.
 
-Unicode 18’s Unihan database records the Mandarin reading **mín**. It does not record an English `kDefinition` for this character. The card therefore shows:
+Unicode 18’s Unihan database records the Mandarin reading **mín** and does not record an English `kDefinition`. English Wiktionary has no entry either. The card quotes two Chinese dictionaries instead:
 
-- the reading mín, from Unihan `kMandarin`
-- the other Unihan readings (Cantonese man4, Japanese ビン)
-- the Kangxi, Hanyu Da Zidian, and Morohashi index numbers stored in Unihan
-- the component breakdown ⿰扌昏 from the BabelStone IDS file, with a short gloss of each part
-- a note on the chapter 14 textual variant, with the sources named in the card
+- **說文解字:** 撫也。从手昏聲。一曰摹也。
+- **康熙字典:** 【唐韻】武巾切。㨉本字。【說文】从手昏聲。
 
-The component line describes the shape. It is not an English dictionary definition. The note says where the manuscript reading is printed and where scholars discuss 搏 and 摶. It does not add a meaning that those sources do not state.
+It also shows the Unihan reading mín, the other Unihan readings, and a note on the chapter 14 textual variant. The Chinese sentences are copied from those books. They are not an English translation.
 
 ## Where the data comes from
 
@@ -51,6 +48,10 @@ The full notices are in `DATA-LICENSES.txt` inside the extension folder.
 
 - **CC-CEDICT**, published by MDBG, license [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The build used the release dated 2026-12-09 (125,565 entries). Headwords, numbered pinyin, and English glosses are unchanged. The card converts numbered pinyin to tone marks. Because the index is adapted from CC-CEDICT, the dictionary data file is shared under the same CC BY-SA license.
 - **Unicode Unihan 18.0.0**, [Unicode License](https://www.unicode.org/license.txt). Readings, English `kDefinition` values, variant links, and radical-stroke numbers come from this database.
+- **English Wiktionary**, via the kaikki.org wiktextract file for Chinese entries (enwiktionary dump dated 2026-10-01). [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and the GNU Free Documentation License, the same terms as Wiktionary. Glosses that say only “Han character” are left out. 15,965 characters have an English gloss from this file.
+- **Chinese Wiktionary**, via kaikki.org `zh-extract.jsonl.gz` (zhwiktionary dump dated 2026-11-01), under the same CC BY-SA 4.0 and GFDL terms. 19,177 characters have a Chinese gloss. The card uses this when it does not already have a Shuowen or Kangxi quotation and has no English definition.
+- **說文解字**, from the [shuowenjiezi/shuowen](https://github.com/shuowenjiezi/shuowen) dataset, Copyright 2019 Shuowen.org, [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The classical text is in the public domain. 11,037 headwords and variant forms are included.
+- **康熙字典**, from Samson Hoi’s [kangxi-dictionary](https://github.com/samsonhoi/kangxi-dictionary) workbook, Copyright (c) 2021 Samson Hoi, MIT License. The Kangxi text is in the public domain. 48,708 characters are included. Long entries are cut at a punctuation mark. The wording is not rewritten.
 - **BabelStone IDS**, file dated 2025-06-27, maintained by Andrew West. The file header states that the sequences may be used freely. This package names the source anyway. A sequence describes a regional glyph form. This build prefers the China (G) form, then the Taiwan (T) form, when the file marks one.
 - **Tao Te Ching note.** Feng Guanghong, 〈简帛老子参校合注（四）〉, 中国论道网, 1 July 2012. Wang Xi, 〈老子「搏之不得」辨正〉, 《東華漢學》 no. 6 (December 2007), pp. 1–14, citing Gao Ming, 《帛書老子校注》 (Zhonghua Book Company, 1996), and the Mawangdui silk editorial team, 《馬王堆漢墓帛書〈老子〉》 (Wenwu chubanshe, 1976). The Chinese Text Project display of Mawangdui Laozi A shows 昏 in this position; the card says so.
 
@@ -58,24 +59,32 @@ The full notices are in `DATA-LICENSES.txt` inside the extension folder.
 
 The check walks all 102,999 ideographs that Unihan 18.0.0 lists in the CJK Unified Ideograph blocks (the main block and Extensions A–J) and the CJK compatibility ideograph blocks. Each one returns a card. The count of empty results is 0 (100%).
 
-| What the card leads with | Characters | Share |
-| --- | ---: | ---: |
-| CC-CEDICT entry for that character | 14,376 | 14.0% |
-| Unihan English `kDefinition` | 9,897 | 9.6% |
-| Meaning of a Unihan variant (traditional, simplified, semantic, or compatibility form) | 875 | 0.8% |
-| Component breakdown (IDS), with no English definition | 73,353 | 71.2% |
-| Radical and stroke count only | 4,493 | 4.4% |
-| Code point and block name only | 5 | under 0.1% |
+The same characters, before these dictionaries were added and after:
+
+| What the card leads with | Before | Before share | After | After share |
+| --- | ---: | ---: | ---: | ---: |
+| CC-CEDICT entry for that character | 14,376 | 14.0% | 14,376 | 14.0% |
+| Unihan English `kDefinition` | 9,897 | 9.6% | 9,897 | 9.6% |
+| English Wiktionary | — | — | 4,450 | 4.3% |
+| Meaning of a Unihan variant | 875 | 0.8% | 1,680 | 1.6% |
+| Classical Chinese gloss (說文解字 or 康熙字典) | — | — | 25,722 | 25.0% |
+| Chinese Wiktionary gloss | — | — | 8,547 | 8.3% |
+| Component breakdown only | 73,353 | 71.2% | 38,128 | 37.0% |
+| Radical and stroke count only | 4,493 | 4.4% | 198 | 0.2% |
+| Code point and block name only | 5 | under 0.1% | 1 | under 0.1% |
+
+A dictionary gloss now leads the card for 64,672 characters (62.8%), up from 25,148 (24.4%). Another 49,092 characters show a Shuowen or Kangxi quotation somewhere on the card, including characters that already have an English gloss. Component-only cards fell from 73,353 to 38,128.
+
+The packaged extension is 12.3 MB, up from 7.4 MB. Most of the added size is the classical text.
 
 Unihan itself contains an English `kDefinition` for 23,310 characters. When that character is also a CC-CEDICT headword, the card shows the CC-CEDICT gloss. Words of more than one character, such as 道德 and 玄之又玄, are answered from CC-CEDICT and are not part of the single-character counts above.
-
-Five characters have no radical, no IDS, and no definition in these sources: U+21FE8, U+27607, U+28210, U+28211, and U+33473. The card still shows the code point, the Unicode block, and a sentence that no definition is on record.
 
 ## Limits
 
 - Chrome does not run this extension on its own pages (`chrome://`), the Chrome Web Store, or the built-in PDF viewer.
 - A very rare character may appear as an empty box if Windows has no font for it. The pronunciation and the English text still appear. For characters in the extension blocks, a free font such as Hanazono Mincho covers many of them.
-- The BabelStone IDS file covers Unicode 16, through Extension I. Characters added in Extension J can lack a component breakdown and then show the radical, or only the code point.
+- The BabelStone IDS file covers Unicode 16, through Extension I. Characters added in Extension J can lack a component breakdown and then show the radical, or only the code point. One character, after every dictionary above, still has only a code point and a block name.
+- A classical gloss is the book’s own Chinese, sometimes only a fanqie spelling and a note about the shape. It is not an English translation.
 - An IDS line describes how a source glyph is built. For 捪 the China and Taiwan form in that file is ⿰扌昏. Your font may draw the character differently.
 - When two dictionary words of the same length both cover the character under the mouse, the card uses the one that starts further left.
 - The manuscript note is a short pointer to published sources. It is not a full critical apparatus, and it appears for 捪, or for 搏 and 摶 only when the surrounding text contains the chapter 14 phrase.

@@ -64,6 +64,8 @@ function ownEnglish(dict, codePoint) {
   if (cedict.length) return { gloss: cedict.map((item) => item.gloss).join(" · "), pinyin: cedict.map((item) => item.pinyin).filter(Boolean).join("; "), from: "cedict" };
   const record = unihanRecord(dict, codePoint);
   if (record?.d) return { gloss: record.d, pinyin: record.m || "", from: "unihan" };
+  const wiktionary = dict.wk?.[hexUpper(codePoint)];
+  if (wiktionary) return { gloss: wiktionary, pinyin: record?.m || "", from: "wiktionary" };
   return null;
 }
 
@@ -183,6 +185,7 @@ export function lookup(dict, text, index = 0, nearby = "") {
   const sources = [];
   let pinyin = "";
   let unihanDefinition = "";
+  let wiktionary = "";
   let otherReadings = "";
 
   if (cedict.length) {
@@ -208,11 +211,17 @@ export function lookup(dict, text, index = 0, nearby = "") {
       sources.push("Unihan kDefinition");
     }
     if (!cedict.length && !unihanDefinition && record?.extra) otherReadings = record.extra;
+    if (!cedict.length && !unihanDefinition) {
+      wiktionary = dict.wk?.[hexUpper(codePoint)] || "";
+      if (wiktionary) sources.push("English Wiktionary");
+    }
   }
 
-  let variants = !word || word.len === 1 ? directVariants(dict, codePoint) : [];
+  const hasEnglish = Boolean(cedict.length || unihanDefinition || wiktionary);
+  const isSingle = !word || word.len === 1;
+  let variants = isSingle ? directVariants(dict, codePoint) : [];
   let variantMeaning = null;
-  if ((!word || word.len === 1) && !cedict.length && !unihanDefinition) {
+  if (isSingle && !hasEnglish) {
     const resolved = resolveVariant(dict, codePoint, 0, new Set());
     if (resolved && !resolved.spoof) {
       variantMeaning = resolved;
@@ -220,11 +229,14 @@ export function lookup(dict, text, index = 0, nearby = "") {
       sources.push(`Unihan variant (${label})`);
     }
   }
-  if (cedict.length || unihanDefinition || variantMeaning) {
+  if (hasEnglish || variantMeaning) {
     variants = variants.filter((item) => item.kind === "compat" || item.kind === "trad" || item.kind === "simp" || item.kind === "z");
   }
 
-  const showIds = !cedict.length && !unihanDefinition && !variantMeaning;
+  const classical = isSingle ? classicalEntries(dict, codePoint, hasEnglish) : [];
+  for (const item of classical) sources.push(item.label);
+
+  const showIds = !hasEnglish && !variantMeaning && !classical.length;
   let ids = null;
   if (showIds && dict.ids) {
     const stored = dict.ids[hexUpper(codePoint)];
@@ -247,7 +259,9 @@ export function lookup(dict, text, index = 0, nearby = "") {
   let tier = "codepoint";
   if (radicalText) tier = "radical";
   if (ids) tier = "ids";
+  if (classical.length) tier = classicalLead(classical);
   if (variantMeaning) tier = "variant";
+  if (wiktionary) tier = "wiktionary";
   if (unihanDefinition) tier = "unihan";
   if (cedict.length) tier = "cedict";
 
@@ -258,10 +272,12 @@ export function lookup(dict, text, index = 0, nearby = "") {
   const meta = `${word && word.len > 1 ? `Hovered character ${hovered} · ` : ""}${metaParts.join(" · ")}`;
 
   let fallbackNote = "";
-  if (!cedict.length && !unihanDefinition && !variantMeaning) {
+  if (!hasEnglish && !variantMeaning && classical.length) {
+    fallbackNote = "The Chinese text above is quoted from a dictionary. CC-CEDICT, Unihan, and English Wiktionary have no English definition for this character.";
+  } else if (!hasEnglish && !variantMeaning) {
     fallbackNote = ids
-      ? "Unihan has no English definition for this character. The component breakdown is a description of its shape, not a dictionary gloss."
-      : "No English definition, variant, or component breakdown is on record for this character.";
+      ? "No dictionary definition was found. The component breakdown describes the shape, not a meaning."
+      : "No dictionary definition, variant, or component breakdown is on record for this character.";
     if (radicalText) sources.push("Unihan kRSUnicode");
     if (!sources.length) sources.push(block ? "Unicode" : "code point");
   }
@@ -279,6 +295,8 @@ export function lookup(dict, text, index = 0, nearby = "") {
     pinyin,
     cedict,
     unihanDefinition,
+    wiktionary,
+    classical,
     otherReadings,
     indexes,
     variants: variants.filter((item) => item.definition || item.pinyin).slice(0, 5),
@@ -294,6 +312,30 @@ export function lookup(dict, text, index = 0, nearby = "") {
   };
   result.visibleText = renderText(result);
   return result;
+}
+
+function clipText(text, limit) {
+  if (!text || text.length <= limit) return text || "";
+  const cut = text.slice(0, limit);
+  const punct = Math.max(cut.lastIndexOf("。"), cut.lastIndexOf("；"), cut.lastIndexOf("，"));
+  if (punct >= 24) return cut.slice(0, punct + 1);
+  return `${cut}…`;
+}
+
+function classicalEntries(dict, codePoint, hasEnglish) {
+  const key = hexUpper(codePoint);
+  const cap = hasEnglish ? 80 : 180;
+  const items = [];
+  if (dict.sw?.[key]) items.push({ label: "說文解字", text: clipText(dict.sw[key], cap) });
+  if (dict.kx?.[key]) items.push({ label: "康熙字典", text: clipText(dict.kx[key], cap) });
+  if (!hasEnglish && dict.zw?.[key]) items.push({ label: "維基詞典", text: clipText(dict.zw[key], cap) });
+  return items;
+}
+
+function classicalLead(items) {
+  if (items.some((item) => item.label === "說文解字" || item.label === "康熙字典")) return "classical";
+  if (items.some((item) => item.label === "維基詞典")) return "zhwikt";
+  return "classical";
 }
 
 function alternateOf(cedict, matched) {
@@ -320,6 +362,8 @@ export function renderText(result) {
   const lines = [result.matched, result.pinyin, result.alternateForm];
   for (const item of result.cedict || []) lines.push(item.pinyin, item.gloss);
   if (result.unihanDefinition) lines.push(result.unihanDefinition);
+  if (result.wiktionary) lines.push(result.wiktionary);
+  for (const item of result.classical || []) lines.push(item.label, item.text);
   if (result.otherReadings) lines.push(result.otherReadings);
   if (result.indexes) lines.push(result.indexes);
   if (result.variantMeaning) {
@@ -367,13 +411,16 @@ export function coverage(dict) {
   const buckets = {
     cedict: 0,
     unihan: 0,
+    wiktionary: 0,
     variant: 0,
+    classical: 0,
+    zhwikt: 0,
     ids: 0,
     radical: 0,
     codepoint: 0,
     empty: 0,
   };
-  const overlap = { cedict: 0, unihan: 0, variant: 0, ids: 0, radical: 0 };
+  const overlap = { cedict: 0, unihan: 0, wiktionary: 0, variant: 0, classical: 0, zhwikt: 0, ids: 0, radical: 0 };
   const total = dict.ideographs.length;
   for (let i = 0; i < total; i++) {
     const codePoint = dict.ideographs[i];
@@ -382,7 +429,10 @@ export function coverage(dict) {
     buckets[bucket] = (buckets[bucket] || 0) + 1;
     if (result.cedict?.length) overlap.cedict++;
     if (result.unihanDefinition) overlap.unihan++;
+    if (result.wiktionary) overlap.wiktionary++;
     if (result.variantMeaning) overlap.variant++;
+    if (result.classical?.some((item) => item.label === "說文解字" || item.label === "康熙字典")) overlap.classical++;
+    if (result.classical?.some((item) => item.label === "維基詞典")) overlap.zhwikt++;
     if (result.ids) overlap.ids++;
     if (result.radical) overlap.radical++;
   }

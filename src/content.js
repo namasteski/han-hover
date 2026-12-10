@@ -170,6 +170,12 @@ function renderResult(result, dict) {
     block.append(el("div", "", result.unihanDefinition));
     nodes.push(block);
   }
+  if (result.wiktionary) {
+    const block = el("div", "unihan");
+    block.append(el("span", "label", "English Wiktionary"));
+    block.append(el("div", "", result.wiktionary));
+    nodes.push(block);
+  }
   if (result.otherReadings) nodes.push(el("p", "extra", result.otherReadings));
   if (result.indexes) nodes.push(el("p", "indexes", result.indexes));
 
@@ -186,6 +192,13 @@ function renderResult(result, dict) {
     const py = item.pinyin ? ` (${item.pinyin})` : "";
     const def = item.definition ? ` — ${item.definition}` : "";
     nodes.push(el("p", "alt", `${item.relation}: ${item.char}${py}${def}`));
+  }
+
+  for (const item of result.classical || []) {
+    const block = el("div", "unihan");
+    block.append(el("span", "label", item.label));
+    block.append(el("div", "", item.text));
+    nodes.push(block);
   }
 
   if (result.ids) {
@@ -205,7 +218,7 @@ function renderResult(result, dict) {
   if (result.meta) nodes.push(el("p", "meta", result.meta));
   if (result.sources?.length) nodes.push(el("p", "source", `Source: ${result.sources.join(" · ")}`));
   const about = dict.about || {};
-  nodes.push(el("p", "footer", [about.cedict, about.unihan, about.ids].filter(Boolean).join(" · ")));
+  nodes.push(el("p", "footer", [about.cedict, about.unihan, about.wk, about.classical, about.ids].filter(Boolean).join(" · ")));
 
   if (result.note) {
     const note = el("div", "note");

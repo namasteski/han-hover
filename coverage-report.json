@@ -6,17 +6,23 @@
   "buckets": {
     "cedict": 14376,
     "unihan": 9897,
-    "variant": 875,
-    "ids": 73353,
-    "radical": 4493,
-    "codepoint": 5,
+    "wiktionary": 4450,
+    "variant": 1680,
+    "classical": 25722,
+    "zhwikt": 8547,
+    "ids": 38128,
+    "radical": 198,
+    "codepoint": 1,
     "empty": 0
   },
   "overlap": {
     "cedict": 14376,
     "unihan": 9897,
-    "variant": 875,
-    "ids": 73353,
+    "wiktionary": 4450,
+    "variant": 1680,
+    "classical": 49092,
+    "zhwikt": 10916,
+    "ids": 38128,
     "radical": 102968
   }
 }

@@ -55,7 +55,9 @@ unpackUnihan();
 const cedict = parseCedict(path.join(cache, "cedict.txt.gz"));
 const unihan = await parseUnihan(path.join(cache, "unihan"));
 const ids = parseIds(path.join(cache, "IDS.TXT"));
-const payload = assemble(cedict, unihan, ids);
+execFileSync("python3", [path.join(root, "scripts", "extract_extra.py")], { stdio: "inherit" });
+const extra = JSON.parse(readFileSync(path.join(cache, "extra-glosses.json"), "utf8"));
+const payload = assemble(cedict, unihan, ids, extra);
 const json = JSON.stringify(payload);
 const gz = gzipSync(Buffer.from(json), { level: 9 });
 
@@ -366,7 +368,7 @@ function chooseIds(sequences) {
   return sequences[0];
 }
 
-function assemble(cedict, unihan, ids) {
+function assemble(cedict, unihan, ids, extra) {
   const codePoints = [...unihan.seen].sort((a, b) => a - b);
   const rs = codePoints.map((codePoint) => unihan.rs.get(codePoint) || "");
   const u = {};
@@ -391,7 +393,13 @@ function assemble(cedict, unihan, ids) {
       cedict: `CC-CEDICT ${cedict.date || ""} (MDBG), CC BY-SA 4.0`.replace("  ", " "),
       unihan: "Unicode Unihan 18.0.0",
       ids: "BabelStone IDS (Andrew West), file date 2025-06-27",
+      wk: "English Wiktionary, CC BY-SA 4.0",
+      classical: "說文解字 · 康熙字典 · 維基詞典",
     },
+    wk: extra.wk,
+    sw: extra.sw,
+    kx: extra.kx,
+    zw: extra.zw,
     blocks: CJK_BLOCKS,
     entries: cedict.entries,
     idx: cedict.idx,
@@ -493,6 +501,55 @@ Andrew West. Sequences describe a source glyph (this build prefers a
 China G source, then Taiwan T, when the file marks one). They are not a
 dictionary definition. Extension J characters added after Unicode 16 may
 have no IDS and fall back to the Unihan radical-stroke index.
+
+English Wiktionary
+------------------
+English glosses are taken from the English Wiktionary extract published by
+kaikki.org (wiktextract), file kaikki.org-dictionary-Chinese.jsonl, from the
+enwiktionary dump dated 2026-10-01.
+https://kaikki.org/dictionary/Chinese/index.html
+https://kaikki.org/dictionary/rawdata.html
+Wiktionary text is dual-licensed under CC BY-SA 4.0 and the GNU Free
+Documentation License.
+https://creativecommons.org/licenses/by-sa/4.0/
+https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use
+
+Changes: only single-character Chinese entries with a real English gloss
+were kept. Glosses that say only “Han character” were dropped. Up to four
+glosses are joined. No gloss was rewritten or translated.
+
+Chinese Wiktionary
+------------------
+Chinese glosses are taken from the Chinese Wiktionary extract published by
+kaikki.org, file zh-extract.jsonl.gz, from the zhwiktionary dump dated
+2026-11-01.
+https://kaikki.org/dictionary/downloads/zh/zh-extract.jsonl.gz
+Same CC BY-SA 4.0 and GFDL terms as Wiktionary.
+
+Changes: only single-character entries with a gloss were kept. Entries
+marked no-gloss were dropped. The stored text is an excerpt of at most
+180 characters. No gloss was rewritten or translated.
+
+說文解字
+--------
+The Shuowen Jiezi explanations come from the shuowenjiezi/shuowen dataset,
+Copyright 2019 Shuowen.org, Apache License 2.0.
+https://github.com/shuowenjiezi/shuowen
+https://www.apache.org/licenses/LICENSE-2.0
+The classical Shuowen text itself is in the public domain. The Apache
+license applies to that dataset. Explanations are copied and, when longer
+than the popup can show, cut at a sentence boundary. They are not
+translated.
+
+康熙字典
+--------
+Kangxi Dictionary explanations come from the kx_full.xlsx dataset by
+Samson Hoi, MIT License, Copyright (c) 2021 Samson Hoi.
+https://github.com/samsonhoi/kangxi-dictionary
+The Kangxi text itself is in the public domain. The MIT license applies
+to that dataset. The card shows an excerpt of the 康熙字典解釋 field,
+cut on a punctuation mark when the entry is long. The wording is not
+rewritten.
 
 Extension code
 --------------
