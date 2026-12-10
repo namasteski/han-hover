@@ -1,0 +1,36 @@
+body {
+  margin: 0;
+  width: 280px;
+  padding: 16px 16px 14px;
+  font-family: "Segoe UI", sans-serif;
+  color: #1c1915;
+  background: #fffdf8;
+}
+h1 {
+  margin: 0;
+  font-size: 20px;
+}
+.status {
+  margin: 8px 0 12px;
+  font-size: 15px;
+}
+button {
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 16px;
+  font-weight: 650;
+  color: white;
+  background: #1b7f4e;
+  cursor: pointer;
+}
+button.off {
+  background: #6b6560;
+}
+.help {
+  margin: 12px 0 0;
+  color: #5c564e;
+  font-size: 13px;
+  line-height: 1.4;
+}

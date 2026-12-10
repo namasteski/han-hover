@@ -1,0 +1,13 @@
+{
+  "cedictEntries": 125565,
+  "cedictKeys": 198906,
+  "cedictDate": "2026-12-09T04:19:42Z",
+  "maxWordLen": 19,
+  "ideographs": 102999,
+  "withDefinition": 23310,
+  "withMandarin": 44355,
+  "withIds": 97558,
+  "jsonBytes": 24684572,
+  "gzipBytes": 7781884,
+  "zipBytes": 7708344
+}

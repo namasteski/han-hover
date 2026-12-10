@@ -1,0 +1,22 @@
+{
+  "total": 102999,
+  "shown": 102999,
+  "empty": 0,
+  "percentShown": 100,
+  "buckets": {
+    "cedict": 14376,
+    "unihan": 9897,
+    "variant": 875,
+    "ids": 73353,
+    "radical": 4493,
+    "codepoint": 5,
+    "empty": 0
+  },
+  "overlap": {
+    "cedict": 14376,
+    "unihan": 9897,
+    "variant": 875,
+    "ids": 73353,
+    "radical": 102968
+  }
+}
