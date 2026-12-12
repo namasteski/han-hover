@@ -90,7 +90,7 @@ Cards that lead with English: **48,681 (47.3%)**, up from 47,833 (46.4%). Anothe
 
 **38,327 characters (37.2%) still have no dictionary gloss at all.** They show their parts in words, such as “left: 扌 (hand), right: 昏 (dusk)”, or a radical, or only the code point. No definition was invented for them.
 
-The packaged extension is 15,070,125 bytes (14.4 MB).
+The packaged extension is 15,074,255 bytes (14.4 MB).
 
 Character shapes are described in words. The layout marks such as ⿰ are not shown, so a missing font cannot leave a dotted box.
 

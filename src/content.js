@@ -1,6 +1,7 @@
 import { cardCSS } from "./lib/card-css.js";
 import { isCJKIdeograph, isIgnorableCodePoint } from "./lib/cjk.js";
 import { lookup, prepare } from "./lib/lookup.js";
+import { padRect, placePopup, unionRects } from "./lib/place.js";
 
 if (!globalThis.__hanHoverInstalled) {
   globalThis.__hanHoverInstalled = true;
@@ -25,6 +26,8 @@ function install() {
   let hideTimer = 0;
   let lastKey = "";
   let pendingFrame = 0;
+  let repositionFrame = 0;
+  let activeHit = null;
   let point = { x: 0, y: 0 };
 
   chrome.storage.local.get("enabled", (stored) => {
@@ -48,7 +51,8 @@ function install() {
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") hide();
   }, true);
-  document.addEventListener("scroll", () => hide(), true);
+  document.addEventListener("scroll", reposition, true);
+  window.addEventListener("resize", reposition);
   window.addEventListener("mousemove", (event) => {
     point = { x: event.clientX, y: event.clientY };
     if (pendingFrame) return;
@@ -69,13 +73,14 @@ function install() {
     const key = `${hit.start}:${hit.end}:${hit.cp}:${hit.node.textContent?.length || 0}`;
     if (key === lastKey && host.style.display !== "none") return;
     lastKey = key;
-    showHit(hit, x, y);
+    showHit(hit);
   }
 
-  function showHit(hit, x, y) {
+  function showHit(hit) {
+    activeHit = hit;
     if (!dictPromise) {
       renderLoading();
-      placeNear(hit.rect);
+      positionCard(hit);
       dictPromise = loadDictionary().catch((error) => {
         dictPromise = null;
         throw error;
@@ -89,12 +94,12 @@ function install() {
         const nearby = collectNearby(hit, 48);
         const result = lookup(dict, windowText.text, windowText.index, nearby);
         renderResult(result, dict);
-        placeNear(hit.rect);
+        positionCard(hit);
       })
       .catch(() => {
         if (token !== lastKey) return;
         card.replaceChildren(paragraph("The dictionary could not be loaded.", "loading"));
-        placeNear(hit.rect);
+        positionCard(hit);
       });
   }
 
@@ -108,6 +113,9 @@ function install() {
     host.style.display = "none";
     pinned = false;
     lastKey = "";
+    activeHit = null;
+    card.style.width = "";
+    card.style.maxWidth = "";
   }
 
   function scheduleHide() {
@@ -117,20 +125,51 @@ function install() {
     }, 280);
   }
 
-  function placeNear(rect) {
+  function reposition() {
+    if (!activeHit || host.style.display === "none") return;
+    if (repositionFrame) return;
+    repositionFrame = window.requestAnimationFrame(() => {
+      repositionFrame = 0;
+      if (!activeHit || host.style.display === "none") return;
+      positionCard(activeHit);
+    });
+  }
+
+  function positionCard(hit) {
+    if (!hit?.node?.isConnected) {
+      hide();
+      return;
+    }
+    const rect = clientRect(hit.node, hit.start, hit.end);
+    if (!rect || (rect.width === 0 && rect.height === 0)) {
+      hide();
+      return;
+    }
+    const keepClear = keepClearFor({ ...hit, rect });
     host.style.display = "block";
-    host.style.left = "0px";
-    host.style.top = "0px";
-    const width = card.offsetWidth || 320;
-    const height = card.offsetHeight || 80;
-    const margin = 8;
-    let left = rect.left;
-    let top = rect.bottom + margin;
-    if (top + height > window.innerHeight - margin) top = Math.max(margin, rect.top - height - margin);
-    if (left + width > window.innerWidth - margin) left = Math.max(margin, window.innerWidth - width - margin);
-    if (left < margin) left = margin;
-    host.style.left = `${Math.round(left)}px`;
-    host.style.top = `${Math.round(top)}px`;
+    card.style.width = "";
+    card.style.maxWidth = "";
+    const popup = {
+      width: card.offsetWidth || 320,
+      height: card.offsetHeight || 48,
+    };
+    const placed = placePopup({
+      keepClear,
+      popup,
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      margin: 8,
+      gap: 8,
+      writingMode: writingModeOf(hit.node),
+      heightAtWidth(width) {
+        card.style.width = `${Math.round(width)}px`;
+        card.style.maxWidth = `${Math.round(width)}px`;
+        return card.offsetHeight || popup.height;
+      },
+    });
+    card.style.width = `${placed.width}px`;
+    card.style.maxWidth = `${placed.width}px`;
+    host.style.left = `${placed.left}px`;
+    host.style.top = `${placed.top}px`;
   }
 }
 
@@ -373,12 +412,57 @@ function isLow(code) {
 }
 
 function clientRect(node, start, end) {
-  const range = document.createRange();
-  range.setStart(node, start);
-  range.setEnd(node, end);
-  const rect = range.getBoundingClientRect();
-  range.detach?.();
-  return rect;
+  try {
+    const range = document.createRange();
+    range.setStart(node, start);
+    range.setEnd(node, end);
+    const rect = range.getBoundingClientRect();
+    range.detach?.();
+    return rect;
+  } catch {
+    return null;
+  }
+}
+
+function writingModeOf(node) {
+  const element = node?.parentElement;
+  if (!element) return "horizontal-tb";
+  return getComputedStyle(element).writingMode || "horizontal-tb";
+}
+
+function keepClearFor(hit) {
+  const rects = [hit.rect];
+  const previous = neighborGlyphRect(hit, -1);
+  const next = neighborGlyphRect(hit, 1);
+  if (previous && (previous.width > 0 || previous.height > 0)) rects.push(previous);
+  if (next && (next.width > 0 || next.height > 0)) rects.push(next);
+  return padRect(unionRects(rects), 4);
+}
+
+function neighborGlyphRect(hit, dir) {
+  let node = hit.node;
+  let text = node.textContent || "";
+  let unit = dir < 0 ? hit.start : hit.end;
+  if (dir < 0) {
+    if (unit <= 0) {
+      node = adjacentText(node, -1);
+      if (!node || node.nodeType !== 3) return null;
+      text = node.textContent || "";
+      unit = text.length;
+    }
+    const previous = previousCodePoint(text, unit);
+    if (!previous) return null;
+    return clientRect(node, previous.start, previous.end);
+  }
+  if (unit >= text.length) {
+    node = adjacentText(node, 1);
+    if (!node || node.nodeType !== 3) return null;
+    text = node.textContent || "";
+    unit = 0;
+  }
+  const next = codePointAt(text, unit);
+  if (!next) return null;
+  return clientRect(node, next.start, next.end);
 }
 
 function collectWindow(hit, maxLen) {
