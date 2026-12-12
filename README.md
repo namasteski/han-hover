@@ -22,15 +22,25 @@ The other sources keep their own terms, which allow them to be included here:
 1. Download `han-hover.zip`.
 2. Right-click the file and choose **Extract All**. Click **Extract**.
 3. Open the new folder and check that you can see a file named `manifest.json`. The folder is called `han-hover`.
-4. Open Chrome. Click the address bar, type `chrome://extensions`, and press Enter.
+4. Open Chrome or Brave. Click the address bar, type `chrome://extensions` (in Brave, `brave://extensions`), and press Enter.
 5. At the top right, turn **Developer mode** on.
 6. Click **Load unpacked**.
 7. Select the `han-hover` folder, the one that contains `manifest.json`, and click **Select Folder**.
 8. Han Hover appears in the list. If Chrome reports an error, you selected a folder that does not contain `manifest.json`. Open the extracted folder until that file is visible, then try **Load unpacked** again.
 9. Click the puzzle-piece icon on the Chrome toolbar, find **Han Hover**, and click the pin.
-10. Click the Han Hover icon. The panel says **Hover dictionary is on**. The button turns it off and on again. The toolbar badge reads ON or OFF.
+10. Click the Han Hover icon. The panel says **Hover dictionary is on**. The switch turns it off and on again. The toolbar badge reads ON or OFF.
 
 Then open any page with Chinese and rest the mouse on a character. The first character on a page can take a moment while the dictionary loads. After that, moving the mouse is immediate. You can select the text in the card and copy it. Press Esc or move the mouse away to close the card.
+
+## Turn it on and off
+
+The toolbar badge reads ON or OFF. Click the icon for the switch. Turning it off hides the card on every open tab.
+
+The suggested keyboard shortcut is **Alt+Shift+H**. Click **Click and press keys**, then press the combination you want. Esc cancels. Backspace clears the saved combination. The extension refuses a bare letter or Shift by itself, because that would interrupt typing. It also refuses shortcuts Chrome, Brave, and Windows already use. Ctrl+T is one of those: the message says it is used by the browser for a new tab. For a shortcut websites often use, such as Ctrl+B, it asks you to confirm before saving. When the combination is free, the panel says **Alt+Shift+H is available and saved.**
+
+A browser does not tell an extension every shortcut used by other extensions or by other Windows programs. This check covers the browser, Windows, and common website shortcuts.
+
+The same on/off action is a browser command, so it still works while the address bar is focused. In Brave, open `brave://extensions/shortcuts` to see it. The suggested key there is also Alt+Shift+H. If that command and the shortcut you saved are the same keys, one press turns Han Hover on or off once.
 
 The sample page `demo/chapter14.html` is inside the folder. To open a file from your computer, go back to `chrome://extensions`, click **Details** on Han Hover, and turn on **Allow access to file URLs**. Then double-click `demo/chapter14.html`. Pages on the web, such as a chapter of the Tao Te Ching, work without that switch.
 
@@ -90,7 +100,7 @@ Cards that lead with English: **48,681 (47.3%)**, up from 47,833 (46.4%). Anothe
 
 **38,327 characters (37.2%) still have no dictionary gloss at all.** They show their parts in words, such as “left: 扌 (hand), right: 昏 (dusk)”, or a radical, or only the code point. No definition was invented for them.
 
-The packaged extension is 15,074,255 bytes (14.4 MB).
+The packaged extension is 15,081,856 bytes (14.4 MB).
 
 Character shapes are described in words. The layout marks such as ⿰ are not shown, so a missing font cannot leave a dotted box.
 
@@ -98,7 +108,7 @@ Unihan itself contains an English `kDefinition` for 23,310 characters. When that
 
 ## Limits
 
-- Chrome does not run this extension on its own pages (`chrome://`), the Chrome Web Store, or the built-in PDF viewer.
+- Chrome and Brave do not run this extension on their own pages (`chrome://`, `brave://`), the Chrome Web Store, or the built-in PDF viewer. The on/off shortcut still changes the setting; the card appears again on an ordinary page.
 - A very rare character may appear as an empty box if Windows has no font for it. The pronunciation and the English text still appear. For characters in the extension blocks, a free font such as Hanazono Mincho covers many of them.
 - The BabelStone IDS file covers Unicode 16, through Extension I. Characters added in Extension J can lack a component breakdown and then show the radical, or only the code point.
 - An English line is built only from dictionary entries and fixed templates. Phrases use the longest matching word in CC-CEDICT or Wiktionary. Function words such as 之, 也, 者, and 曰 are skipped, and stock Shuowen formulas (从 X Y聲, 一曰, 讀若, 古文, 籀文, 從某省) use a fixed English sentence. A phrase that is still not a dictionary entry is glossed word by word, so the English can be stiff. 微’s 隱行 comes out as “secret, hidden, row, line” because 行’s common dictionary sense is “row.” Chinese Wiktionary lines that are only stroke counts are skipped. A quotation with no reliable English is kept in the original Chinese. The original sentence also stays under Original Chinese when an English line exists.

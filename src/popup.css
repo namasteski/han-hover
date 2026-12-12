@@ -1,6 +1,6 @@
 body {
   margin: 0;
-  width: 280px;
+  width: 320px;
   padding: 16px 16px 14px;
   font-family: "Segoe UI", sans-serif;
   color: #1c1915;
@@ -10,16 +10,22 @@ h1 {
   margin: 0;
   font-size: 20px;
 }
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0 14px;
+}
 .status {
-  margin: 8px 0 12px;
+  margin: 0;
   font-size: 15px;
 }
 button {
-  width: 100%;
   border: 0;
   border-radius: 8px;
-  padding: 10px 12px;
-  font-size: 16px;
+  padding: 8px 14px;
+  font-size: 15px;
   font-weight: 650;
   color: white;
   background: #1b7f4e;
@@ -28,9 +34,47 @@ button {
 button.off {
   background: #6b6560;
 }
-.help {
-  margin: 12px 0 0;
-  color: #5c564e;
+label {
+  display: block;
   font-size: 13px;
+  font-weight: 650;
+  margin-bottom: 6px;
+}
+#recorder {
+  width: 100%;
+  text-align: left;
+  color: #1c1915;
+  background: white;
+  border: 1px solid #d9cbb8;
+  font-weight: 600;
+  min-height: 40px;
+}
+#recorder.recording {
+  border-color: #9a3412;
+  outline: 2px solid #9a3412;
+}
+.message {
+  min-height: 1.2em;
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.message.ok { color: #1b7f4e; }
+.message.bad { color: #9f1239; }
+.message.warn { color: #9a3412; }
+.confirm {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.confirm button { flex: 1; }
+button.quiet {
+  color: #1c1915;
+  background: #efe6d8;
+}
+.help {
+  margin: 10px 0 0;
+  color: #5c564e;
+  font-size: 12px;
   line-height: 1.4;
 }

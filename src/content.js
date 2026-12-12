@@ -2,6 +2,7 @@ import { cardCSS } from "./lib/card-css.js";
 import { isCJKIdeograph, isIgnorableCodePoint } from "./lib/cjk.js";
 import { lookup, prepare } from "./lib/lookup.js";
 import { padRect, placePopup, unionRects } from "./lib/place.js";
+import { DEFAULT_SHORTCUT, sameCombo } from "./lib/shortcut.js";
 
 if (!globalThis.__hanHoverInstalled) {
   globalThis.__hanHoverInstalled = true;
@@ -29,14 +30,23 @@ function install() {
   let repositionFrame = 0;
   let activeHit = null;
   let point = { x: 0, y: 0 };
+  let shortcut = DEFAULT_SHORTCUT;
+  let recordingUntil = 0;
 
-  chrome.storage.local.get("enabled", (stored) => {
+  chrome.storage.sync.get({ enabled: true, shortcut: DEFAULT_SHORTCUT, recordingUntil: 0 }, (stored) => {
     enabled = stored.enabled !== false;
+    shortcut = stored.shortcut || null;
+    recordingUntil = stored.recordingUntil || 0;
+    if (!enabled) hide();
   });
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== "local" || !changes.enabled) return;
-    enabled = changes.enabled.newValue !== false;
-    if (!enabled) hide();
+    if (area !== "sync") return;
+    if (changes.enabled) {
+      enabled = changes.enabled.newValue !== false;
+      if (!enabled) hide();
+    }
+    if (changes.shortcut) shortcut = changes.shortcut.newValue || null;
+    if (changes.recordingUntil) recordingUntil = changes.recordingUntil.newValue || 0;
   });
 
   card.addEventListener("mouseenter", () => {
@@ -49,7 +59,14 @@ function install() {
   });
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") hide();
+    if (event.repeat || recordingUntil > Date.now()) return;
+    if (!sameCombo(shortcut, event)) {
+      if (event.key === "Escape") hide();
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    chrome.runtime.sendMessage({ type: "toggle-han-hover" }).catch(() => {});
   }, true);
   document.addEventListener("scroll", reposition, true);
   window.addEventListener("resize", reposition);

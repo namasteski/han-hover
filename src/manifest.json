@@ -1,9 +1,17 @@
 {
   "manifest_version": 3,
   "name": "Han Hover",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Hover Chinese characters for pinyin and English, including rare classical characters. Works offline.",
   "permissions": ["storage"],
+  "commands": {
+    "toggle-enabled": {
+      "suggested_key": {
+        "default": "Alt+Shift+H"
+      },
+      "description": "Turn Han Hover on or off"
+    }
+  },
   "action": {
     "default_title": "Han Hover",
     "default_popup": "popup.html",
@@ -21,7 +29,8 @@
     "128": "icons/icon128.png"
   },
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
   },
   "content_scripts": [
     {

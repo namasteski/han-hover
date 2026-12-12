@@ -7,12 +7,26 @@
   </head>
   <body>
     <h1>Han Hover</h1>
-    <p id="status" class="status">Hover dictionary is on</p>
-    <button id="toggle" type="button">Turn off</button>
+    <div class="row">
+      <p id="status" class="status">Hover dictionary is on</p>
+      <button id="toggle" type="button" role="switch" aria-checked="true">On</button>
+    </div>
+    <label id="shortcut-label" for="recorder">Keyboard shortcut</label>
+    <button id="recorder" type="button" aria-describedby="shortcut-message">Alt+Shift+H</button>
+    <p id="shortcut-message" class="message" role="status"></p>
+    <div id="confirm-row" class="confirm" hidden>
+      <button id="confirm-save" type="button">Save anyway</button>
+      <button id="confirm-cancel" type="button" class="quiet">Cancel</button>
+    </div>
+    <p class="help">Click the shortcut, then press the keys. Esc cancels. Backspace clears.</p>
     <p class="help">
-      Rest the mouse on any Chinese character to see the pronunciation and the English meaning.
-      It works offline, including rare and classical characters.
+      A browser cannot tell this extension every shortcut used by other extensions or by Windows programs.
+      The check covers Chrome and Brave, Windows, and shortcuts websites often use.
+    </p>
+    <p id="command-note" class="help">
+      Alt+Shift+H is the suggested default. It also works from the address bar.
+      In Brave, open brave://extensions/shortcuts to see that command.
     </p>
   </body>
-  <script src="popup.js"></script>
+  <script type="module" src="popup.js"></script>
 </html>
