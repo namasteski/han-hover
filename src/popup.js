@@ -14,6 +14,7 @@ const confirmRow = document.getElementById("confirm-row");
 const confirmSave = document.getElementById("confirm-save");
 const confirmCancel = document.getElementById("confirm-cancel");
 const commandNote = document.getElementById("command-note");
+const closeOnLeave = document.getElementById("close-on-leave");
 
 let recording = false;
 let pending = null;
@@ -36,14 +37,20 @@ function setMessage(text, kind) {
   message.className = `message ${kind || ""}`.trim();
 }
 
-chrome.storage.sync.get({ enabled: true, shortcut: DEFAULT_SHORTCUT }, (stored) => {
+chrome.storage.sync.get({ enabled: true, shortcut: DEFAULT_SHORTCUT, closeOnLeave: false }, (stored) => {
   renderEnabled(stored.enabled);
   showShortcut(stored.shortcut);
+  closeOnLeave.checked = stored.closeOnLeave === true;
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== "sync" || !changes.enabled) return;
-  renderEnabled(changes.enabled.newValue);
+  if (area !== "sync") return;
+  if (changes.enabled) renderEnabled(changes.enabled.newValue);
+  if (changes.closeOnLeave) closeOnLeave.checked = changes.closeOnLeave.newValue === true;
+});
+
+closeOnLeave.addEventListener("change", () => {
+  chrome.storage.sync.set({ closeOnLeave: closeOnLeave.checked });
 });
 
 chrome.commands.getAll().then((list) => {

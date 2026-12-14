@@ -72,6 +72,18 @@ button.quiet {
   color: #1c1915;
   background: #efe6d8;
 }
+label.check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 14px;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+label.check input {
+  margin-top: 2px;
+}
 .help {
   margin: 10px 0 0;
   color: #5c564e;

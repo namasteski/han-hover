@@ -1,6 +1,7 @@
 import { cardCSS } from "./lib/card-css.js";
 import { isCJKIdeograph, isIgnorableCodePoint } from "./lib/cjk.js";
 import { lookup, prepare } from "./lib/lookup.js";
+import { cardAcceptsPointer, decideHover } from "./lib/hover-dismiss.js";
 import { padRect, placePopup, unionRects } from "./lib/place.js";
 import { DEFAULT_SHORTCUT, sameCombo } from "./lib/shortcut.js";
 
@@ -32,11 +33,19 @@ function install() {
   let point = { x: 0, y: 0 };
   let shortcut = DEFAULT_SHORTCUT;
   let recordingUntil = 0;
+  let closeOnLeave = false;
 
-  chrome.storage.sync.get({ enabled: true, shortcut: DEFAULT_SHORTCUT, recordingUntil: 0 }, (stored) => {
+  chrome.storage.sync.get({
+    enabled: true,
+    shortcut: DEFAULT_SHORTCUT,
+    recordingUntil: 0,
+    closeOnLeave: false,
+  }, (stored) => {
     enabled = stored.enabled !== false;
     shortcut = stored.shortcut || null;
     recordingUntil = stored.recordingUntil || 0;
+    closeOnLeave = stored.closeOnLeave === true;
+    applyCardPointer();
     if (!enabled) hide();
   });
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -47,15 +56,26 @@ function install() {
     }
     if (changes.shortcut) shortcut = changes.shortcut.newValue || null;
     if (changes.recordingUntil) recordingUntil = changes.recordingUntil.newValue || 0;
+    if (changes.closeOnLeave) {
+      closeOnLeave = changes.closeOnLeave.newValue === true;
+      applyCardPointer();
+      if (closeOnLeave) {
+        pinned = false;
+        window.clearTimeout(hideTimer);
+        onMove(point.x, point.y);
+      }
+    }
   });
 
   card.addEventListener("mouseenter", () => {
+    if (closeOnLeave) return;
     pinned = true;
     window.clearTimeout(hideTimer);
   });
   card.addEventListener("mouseleave", () => {
     pinned = false;
-    scheduleHide();
+    if (closeOnLeave) hide();
+    else scheduleHide();
   });
 
   document.addEventListener("keydown", (event) => {
@@ -79,17 +99,35 @@ function install() {
     });
   }, true);
 
+  function applyCardPointer() {
+    const accept = cardAcceptsPointer(closeOnLeave);
+    card.style.pointerEvents = accept ? "auto" : "none";
+    card.style.userSelect = accept ? "text" : "none";
+  }
+
   function onMove(x, y) {
-    if (!enabled || pinned) return;
+    if (!enabled) return;
     const hit = hitTest(x, y);
-    if (!hit || !isCJKIdeograph(hit.cp) || insideSkip(hit.node)) {
-      scheduleHide();
+    const valid = hit && isCJKIdeograph(hit.cp) && !insideSkip(hit.node);
+    const hitKey = valid ? `${hit.start}:${hit.end}:${hit.cp}:${hit.node.textContent?.length || 0}` : "";
+    const visibleKey = host.style.display === "none" ? "" : lastKey;
+    const decision = decideHover({
+      closeOnLeave,
+      pinned: pinned && !closeOnLeave,
+      visibleKey,
+      hitKey,
+    });
+    if (decision.type === "stay" || decision.type === "keep") {
+      if (decision.type === "keep") window.clearTimeout(hideTimer);
+      return;
+    }
+    if (decision.type === "hide") {
+      if (decision.immediate) hide();
+      else scheduleHide();
       return;
     }
     window.clearTimeout(hideTimer);
-    const key = `${hit.start}:${hit.end}:${hit.cp}:${hit.node.textContent?.length || 0}`;
-    if (key === lastKey && host.style.display !== "none") return;
-    lastKey = key;
+    lastKey = hitKey;
     showHit(hit);
   }
 
