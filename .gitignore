@@ -3,5 +3,6 @@ __pycache__/
 *.pyc
 data/cache/
 dist/
+release/obsidian/
 *.log
 .DS_Store

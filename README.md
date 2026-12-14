@@ -32,6 +32,25 @@ The other sources keep their own terms, which allow them to be included here:
 
 Then open any page with Chinese and rest the mouse on a character. The first character on a page can take a moment while the dictionary loads. After that, moving the mouse is immediate. You can select the text in the card and copy it. Press Esc or move the mouse away to close the card.
 
+## Install in Obsidian on Windows
+
+Han Hover also runs inside Obsidian. The card is the same one as in the browser: the character under the pointer leads, a real compound can appear on a second line, and the dictionary is stored in the plugin folder so it works offline.
+
+1. Download `han-hover-obsidian.zip`.
+2. Right-click the file and choose **Extract All**. Click **Extract**.
+3. Open the new folder. You should see a folder named `han-hover`. Inside it, check for `manifest.json`, `main.js`, and `styles.css`.
+4. Copy that `han-hover` folder into your vault’s plugin folder. The path looks like `C:\Users\You\Documents\MyVault\.obsidian\plugins\han-hover`. If you do not see `.obsidian`, turn on **Show hidden files** in File Explorer.
+5. Open Obsidian. Click the gear icon, then **Community plugins**.
+6. Turn **Restricted mode** off. Obsidian asks you to confirm. Restricted mode blocks every community plugin, including ones you installed by hand.
+7. Next to **Installed plugins**, find **Han Hover** and turn it on.
+8. Open a note that contains Chinese. Rest the pointer on a character in Reading view, or in the editor in Live Preview or Source mode. The first character can take a moment while the dictionary loads. After that, moving the pointer is immediate.
+
+The status bar says **Han Hover: ON** or **Han Hover: OFF**. Click it to switch. The same switch is in **Settings → Han Hover**, named **Turn Han Hover on**.
+
+**Alt+Shift+H** turns Han Hover on or off. **Alt+Shift+J** turns **Close the card when the pointer leaves the character** on or off. Those two combinations are not Obsidian’s own defaults. Change them in **Settings → Hotkeys** if you want different keys. A short note at the bottom of the note says **Close on leave: on** or **Close on leave: off** when that shortcut is used.
+
+The plugin does not need an internet connection. The dictionary file sits next to `main.js`.
+
 ## Turn it on and off
 
 The toolbar badge reads ON or OFF. Click the icon for the switch. Turning it off hides the card on every open tab.
@@ -104,7 +123,7 @@ Cards that lead with English: **48,681 (47.3%)**, up from 47,833 (46.4%). Anothe
 
 **38,327 characters (37.2%) still have no dictionary gloss at all.** They show their parts in words, such as “left: 扌 (hand), right: 昏 (dusk)”, or a radical, or only the code point. No definition was invented for them.
 
-The packaged extension is 15,088,614 bytes (14.4 MB).
+The packaged extension is 15,092,979 bytes (14.4 MB). The Obsidian plugin package is `han-hover-obsidian.zip`.
 
 Character shapes are described in words. The layout marks such as ⿰ are not shown, so a missing font cannot leave a dotted box.
 

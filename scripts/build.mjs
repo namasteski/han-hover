@@ -113,6 +113,41 @@ console.log(JSON.stringify(report, null, 2));
 console.log("extension:", dist);
 console.log("zip:", zipPath);
 
+const obsidianOut = path.join(root, "release", "obsidian", "han-hover");
+rmSync(path.join(root, "release", "obsidian"), { recursive: true, force: true });
+mkdirSync(path.join(obsidianOut, "data"), { recursive: true });
+cpSync(path.join(root, "obsidian-plugin", "manifest.json"), path.join(obsidianOut, "manifest.json"));
+cpSync(path.join(root, "obsidian-plugin", "styles.css"), path.join(obsidianOut, "styles.css"));
+cpSync(path.join(dist, "data", "dictionary.json.gz"), path.join(obsidianOut, "data", "dictionary.json.gz"));
+cpSync(path.join(dist, "DATA-LICENSES.txt"), path.join(obsidianOut, "DATA-LICENSES.txt"));
+await esbuild.build({
+  entryPoints: [path.join(root, "obsidian-plugin", "src", "main.js")],
+  bundle: true,
+  format: "cjs",
+  platform: "browser",
+  target: "es2020",
+  outfile: path.join(obsidianOut, "main.js"),
+  external: ["obsidian"],
+  legalComments: "none",
+});
+await esbuild.build({
+  entryPoints: [path.join(root, "obsidian-plugin", "src", "dict-worker.js")],
+  bundle: true,
+  format: "iife",
+  platform: "browser",
+  target: "es2020",
+  outfile: path.join(obsidianOut, "dict-worker.js"),
+  legalComments: "none",
+});
+const obsidianZip = path.join(release, "han-hover-obsidian.zip");
+rmSync(obsidianZip, { force: true });
+const obsidianStage = mkdtempSync(path.join(tmpdir(), "han-hover-obsidian-"));
+cpSync(obsidianOut, path.join(obsidianStage, "han-hover"), { recursive: true });
+execFileSync("zip", ["-r", "-q", "-9", obsidianZip, "han-hover"], { cwd: obsidianStage });
+rmSync(obsidianStage, { recursive: true, force: true });
+console.log("obsidian:", obsidianOut);
+console.log("obsidianZip:", obsidianZip, statSync(obsidianZip).size);
+
 async function download(url, dest) {
   if (existsSync(dest) && statSync(dest).size > 0) {
     console.log("cached", path.basename(dest));

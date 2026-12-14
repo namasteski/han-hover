@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Han Hover",
-  "version": "1.0.5",
+  "version": "1.1.0",
   "description": "Hover Chinese characters for pinyin and English, including rare classical characters. Works offline.",
   "permissions": ["storage"],
   "commands": {

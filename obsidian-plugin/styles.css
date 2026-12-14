@@ -1,0 +1,4 @@
+/* The definition card is drawn in a shadow root so vault themes do not restyle it. */
+.han-hover-status {
+  cursor: pointer;
+}
