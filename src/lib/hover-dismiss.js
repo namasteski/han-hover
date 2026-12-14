@@ -5,6 +5,14 @@
 
 export const DEFAULT_CLOSE_ON_LEAVE = false;
 
+export function nextCloseOnLeave(value) {
+  return value !== true;
+}
+
+export function closeOnLeaveNotice(value) {
+  return value === true ? "Close on leave: on" : "Close on leave: off";
+}
+
 export function cardAcceptsPointer(closeOnLeave) {
   return closeOnLeave !== true;
 }

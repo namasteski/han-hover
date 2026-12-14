@@ -1,9 +1,9 @@
 import { cardCSS } from "./lib/card-css.js";
 import { isCJKIdeograph, isIgnorableCodePoint } from "./lib/cjk.js";
 import { lookup, prepare } from "./lib/lookup.js";
-import { cardAcceptsPointer, decideHover } from "./lib/hover-dismiss.js";
+import { cardAcceptsPointer, closeOnLeaveNotice, decideHover } from "./lib/hover-dismiss.js";
 import { padRect, placePopup, unionRects } from "./lib/place.js";
-import { DEFAULT_SHORTCUT, sameCombo } from "./lib/shortcut.js";
+import { DEFAULT_CLOSE_SHORTCUT, DEFAULT_SHORTCUT, sameCombo } from "./lib/shortcut.js";
 
 if (!globalThis.__hanHoverInstalled) {
   globalThis.__hanHoverInstalled = true;
@@ -32,17 +32,21 @@ function install() {
   let activeHit = null;
   let point = { x: 0, y: 0 };
   let shortcut = DEFAULT_SHORTCUT;
+  let closeShortcut = DEFAULT_CLOSE_SHORTCUT;
   let recordingUntil = 0;
   let closeOnLeave = false;
+  let noticeTimer = 0;
 
   chrome.storage.sync.get({
     enabled: true,
     shortcut: DEFAULT_SHORTCUT,
+    closeShortcut: DEFAULT_CLOSE_SHORTCUT,
     recordingUntil: 0,
     closeOnLeave: false,
   }, (stored) => {
     enabled = stored.enabled !== false;
     shortcut = stored.shortcut || null;
+    closeShortcut = stored.closeShortcut || null;
     recordingUntil = stored.recordingUntil || 0;
     closeOnLeave = stored.closeOnLeave === true;
     applyCardPointer();
@@ -55,6 +59,7 @@ function install() {
       if (!enabled) hide();
     }
     if (changes.shortcut) shortcut = changes.shortcut.newValue || null;
+    if (changes.closeShortcut) closeShortcut = changes.closeShortcut.newValue || null;
     if (changes.recordingUntil) recordingUntil = changes.recordingUntil.newValue || 0;
     if (changes.closeOnLeave) {
       closeOnLeave = changes.closeOnLeave.newValue === true;
@@ -64,6 +69,9 @@ function install() {
         window.clearTimeout(hideTimer);
         onMove(point.x, point.y);
       }
+    }
+    if (changes.closeNoticeAt && Date.now() - changes.closeNoticeAt.newValue < 2000) {
+      showCloseNotice(closeOnLeave);
     }
   });
 
@@ -80,14 +88,36 @@ function install() {
 
   document.addEventListener("keydown", (event) => {
     if (event.repeat || recordingUntil > Date.now()) return;
-    if (!sameCombo(shortcut, event)) {
-      if (event.key === "Escape") hide();
+    if (sameCombo(shortcut, event)) {
+      event.preventDefault();
+      event.stopPropagation();
+      chrome.runtime.sendMessage({ type: "toggle-han-hover" }).catch(() => {});
       return;
     }
-    event.preventDefault();
-    event.stopPropagation();
-    chrome.runtime.sendMessage({ type: "toggle-han-hover" }).catch(() => {});
+    if (sameCombo(closeShortcut, event)) {
+      event.preventDefault();
+      event.stopPropagation();
+      chrome.runtime.sendMessage({ type: "toggle-close-on-leave" }).catch(() => {});
+      return;
+    }
+    if (event.key === "Escape") hide();
   }, true);
+
+  function showCloseNotice(on) {
+    let note = document.getElementById("han-hover-notice");
+    if (!note) {
+      note = document.createElementNS("http://www.w3.org/1999/xhtml", "div");
+      note.id = "han-hover-notice";
+      note.style.cssText = "position:fixed;z-index:2147483647;left:50%;bottom:24px;transform:translateX(-50%);pointer-events:none;margin:0;padding:8px 12px;border-radius:8px;background:#1c1915;color:#fffdf8;font:14px/1.3 'Segoe UI',sans-serif;";
+      (document.documentElement || document.body).append(note);
+    }
+    note.textContent = closeOnLeaveNotice(on);
+    note.style.display = "block";
+    window.clearTimeout(noticeTimer);
+    noticeTimer = window.setTimeout(() => {
+      note.style.display = "none";
+    }, 1600);
+  }
   document.addEventListener("scroll", reposition, true);
   window.addEventListener("resize", reposition);
   window.addEventListener("mousemove", (event) => {

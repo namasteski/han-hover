@@ -9,28 +9,31 @@
     <h1>Han Hover</h1>
     <div class="row">
       <p id="status" class="status">Hover dictionary is on</p>
-      <button id="toggle" type="button" role="switch" aria-checked="true">On</button>
+      <button id="toggle" type="button" role="switch" aria-checked="true">Turn off</button>
     </div>
-    <label id="shortcut-label" for="recorder">Keyboard shortcut</label>
-    <button id="recorder" type="button" aria-describedby="shortcut-message">Alt+Shift+H</button>
+    <label id="shortcut-label" for="recorder">Shortcut to turn Han Hover on or off</label>
+    <button id="recorder" type="button">Alt+Shift+H</button>
     <p id="shortcut-message" class="message" role="status"></p>
     <div id="confirm-row" class="confirm" hidden>
-      <button id="confirm-save" type="button">Save anyway</button>
-      <button id="confirm-cancel" type="button" class="quiet">Cancel</button>
+      <button id="confirm-save" type="button">Use this shortcut</button>
+      <button id="confirm-cancel" type="button" class="quiet">Choose another</button>
     </div>
     <label class="check">
       <input id="close-on-leave" type="checkbox" />
-      <span>Close card when the cursor leaves the character</span>
+      <span>Close the card when the pointer leaves the character</span>
     </label>
-    <p class="help">Leave this off to move onto the card and copy the text. Turn it on and the card closes as soon as the pointer leaves the character, including when it moves onto the card.</p>
-    <p class="help">Click the shortcut, then press the keys. Esc cancels. Backspace clears.</p>
-    <p class="help">
-      A browser cannot tell this extension every shortcut used by other extensions or by Windows programs.
-      The check covers Chrome and Brave, Windows, and shortcuts websites often use.
-    </p>
+    <p class="help">Off: you can move onto the card and copy the text. On: the card closes as soon as the pointer leaves the character, and the text cannot be selected.</p>
+    <label id="close-label" for="close-recorder">Shortcut to turn that option on or off</label>
+    <button id="close-recorder" type="button">Alt+Shift+J</button>
+    <p id="close-message" class="message" role="status"></p>
+    <div id="close-confirm" class="confirm" hidden>
+      <button id="close-use" type="button">Use this shortcut</button>
+      <button id="close-other" type="button" class="quiet">Choose another</button>
+    </div>
+    <p class="help">Click a shortcut button, then press the keys you want. Press Esc to keep the shortcut already saved. Press Backspace to remove it.</p>
+    <p class="help">The check covers Chrome, Brave, Windows, and shortcuts websites often use. It cannot see shortcuts used by other extensions or other Windows programs.</p>
     <p id="command-note" class="help">
-      Alt+Shift+H is the suggested default. It also works from the address bar.
-      In Brave, open brave://extensions/shortcuts to see that command.
+      These shortcuts also work while the address bar is focused. In Brave, open brave://extensions/shortcuts to change those browser commands. Suggested keys: Alt+Shift+H turns Han Hover on or off, and Alt+Shift+J turns close-on-leave on or off.
     </p>
   </body>
   <script type="module" src="popup.js"></script>

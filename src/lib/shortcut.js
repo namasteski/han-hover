@@ -11,6 +11,7 @@
 // window, for example) are noted on those shared keys.
 
 export const TOGGLE_COMMAND = "toggle-enabled";
+export const CLOSE_COMMAND = "toggle-close-on-leave";
 
 export const DEFAULT_SHORTCUT = Object.freeze({
   ctrl: false,
@@ -19,6 +20,16 @@ export const DEFAULT_SHORTCUT = Object.freeze({
   meta: false,
   code: "KeyH",
   key: "h",
+});
+
+// Free of browser, Windows, and common website shortcuts, and different from Alt+Shift+H.
+export const DEFAULT_CLOSE_SHORTCUT = Object.freeze({
+  ctrl: false,
+  alt: true,
+  shift: true,
+  meta: false,
+  code: "KeyJ",
+  key: "j",
 });
 
 const MODIFIER_CODES = new Set([
@@ -103,10 +114,10 @@ const RESERVED_BY_ID = new Map(RESERVED.map((entry) => [entry.id, entry]));
 // an address-bar shortcut in Chrome; it stays a warning because a reader may
 // still want it, and the confirm step says so.
 const SITE_WARNINGS = [
-  { id: "ctrl+b", reason: "bold" },
-  { id: "ctrl+i", reason: "italic" },
+  { id: "ctrl+b", reason: "bold text" },
+  { id: "ctrl+i", reason: "italic text" },
   { id: "ctrl+u", reason: "underline" },
-  { id: "ctrl+k", reason: "insert link" },
+  { id: "ctrl+k", reason: "insert a link" },
   { id: "ctrl+z", reason: "undo" },
   { id: "ctrl+y", reason: "redo" },
   { id: "ctrl+shift+z", reason: "redo" },
@@ -258,20 +269,21 @@ function commandToCombo(shortcut) {
   return combo;
 }
 
-function extensionConflict(combo, commands) {
-  const id = comboId(combo);
-  const display = formatCombo(combo);
-  for (const command of commands || []) {
-    if (!command?.shortcut || command.name === TOGGLE_COMMAND) continue;
-    const other = commandToCombo(command.shortcut);
-    if (!other) continue;
-    if (comboId(other) === id || command.shortcut === display) return command;
-  }
-  return null;
+const FEATURE_COMMANDS = {
+  toggle: { own: TOGGLE_COMMAND, other: CLOSE_COMMAND, otherName: "close-on-leave shortcut" },
+  close: { own: CLOSE_COMMAND, other: TOGGLE_COMMAND, otherName: "on/off shortcut" },
+};
+
+function matchesCommand(combo, command) {
+  if (!command?.shortcut) return false;
+  const other = commandToCombo(command.shortcut);
+  if (!other) return false;
+  return comboId(other) === comboId(combo) || command.shortcut === formatCombo(combo);
 }
 
-export function validateShortcut(combo, { commands = [] } = {}) {
+export function validateShortcut(combo, { commands = [], purpose = "toggle", otherShortcut = null, otherName = "" } = {}) {
   const display = formatCombo(combo);
+  const feature = FEATURE_COMMANDS[purpose] || FEATURE_COMMANDS.toggle;
   if (combo.meta) {
     return {
       status: "reject",
@@ -294,9 +306,23 @@ export function validateShortcut(combo, { commands = [] } = {}) {
       : `${display} needs Ctrl or Alt. A key with no modifier would interrupt typing.`;
     return { status: "reject", display, message };
   }
-  const conflict = extensionConflict(combo, commands);
-  if (conflict) {
-    const name = conflict.description || conflict.name || "another command";
+  if (otherShortcut?.code && comboId(combo) === comboId(otherShortcut)) {
+    return {
+      status: "reject",
+      display,
+      message: `${display} is already your ${otherName}.`,
+    };
+  }
+  for (const command of commands) {
+    if (!matchesCommand(combo, command) || command.name === feature.own) continue;
+    if (command.name === feature.other) {
+      return {
+        status: "reject",
+        display,
+        message: `${display} is already your ${feature.otherName}.`,
+      };
+    }
+    const name = command.description || command.name || "another command";
     return {
       status: "reject",
       display,
@@ -308,7 +334,9 @@ export function validateShortcut(combo, { commands = [] } = {}) {
     return {
       status: "warn",
       display,
-      message: `${display} is often used by websites and editors (${warning.reason}). Save it anyway?`,
+      message: `Websites often use ${display} (${warning.reason}). If you pick it, Han Hover will take it over on every page.`,
+      useLabel: `Use ${display}`,
+      chooseLabel: "Choose another",
     };
   }
   return {

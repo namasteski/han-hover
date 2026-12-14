@@ -38,11 +38,13 @@ The toolbar badge reads ON or OFF. Click the icon for the switch. Turning it off
 
 The card stays open when the pointer leaves a character, so you can move onto it and copy the text. That is the default. Tick **Close card when the cursor leaves the character** and the card closes at once, including when the pointer moves onto the card. In that mode the card does not take the pointer, and its text cannot be selected. Moving to the next character still replaces the card. The choice is saved with the other settings and applies to every open tab.
 
-The suggested keyboard shortcut is **Alt+Shift+H**. Click **Click and press keys**, then press the combination you want. Esc cancels. Backspace clears the saved combination. The extension refuses a bare letter or Shift by itself, because that would interrupt typing. It also refuses shortcuts Chrome, Brave, and Windows already use. Ctrl+T is one of those: the message says it is used by the browser for a new tab. For a shortcut websites often use, such as Ctrl+B, it asks you to confirm before saving. When the combination is free, the panel says **Alt+Shift+H is available and saved.**
+**Alt+Shift+H** turns Han Hover on or off. **Alt+Shift+J** turns “close the card when the pointer leaves the character” on or off. Click **Click and press keys** beside either setting, then press the keys you want. Press Esc to keep the shortcut already saved. Press Backspace to remove it. A bare letter, or Shift by itself, is refused because it would interrupt typing. Shortcuts Chrome, Brave, and Windows already use are refused too. Ctrl+T says it is used by the browser for a new tab. The two Han Hover shortcuts cannot be the same keys: the panel says that combination is already your other shortcut.
+
+If websites often use the keys, for example Ctrl+B for bold text, the panel says: “Websites often use Ctrl+B (bold text). If you pick it, Han Hover will take it over on every page.” **Use Ctrl+B** saves that combination. **Choose another** clears the field and listens again.
 
 A browser does not tell an extension every shortcut used by other extensions or by other Windows programs. This check covers the browser, Windows, and common website shortcuts.
 
-The same on/off action is a browser command, so it still works while the address bar is focused. In Brave, open `brave://extensions/shortcuts` to see it. The suggested key there is also Alt+Shift+H. If that command and the shortcut you saved are the same keys, one press turns Han Hover on or off once.
+Both actions are also browser commands, so they still work while the address bar is focused. In Brave, open `brave://extensions/shortcuts`. The suggested keys there are Alt+Shift+H and Alt+Shift+J. If a saved shortcut and its browser command are the same keys, one press changes that setting once. Pressing Alt+Shift+J shows a short note on the page: “Close on leave: on” or “Close on leave: off”. The checkbox in the toolbar matches it.
 
 The sample page `demo/chapter14.html` is inside the folder. To open a file from your computer, go back to `chrome://extensions`, click **Details** on Han Hover, and turn on **Allow access to file URLs**. Then double-click `demo/chapter14.html`. Pages on the web, such as a chapter of the Tao Te Ching, work without that switch.
 
@@ -102,7 +104,7 @@ Cards that lead with English: **48,681 (47.3%)**, up from 47,833 (46.4%). Anothe
 
 **38,327 characters (37.2%) still have no dictionary gloss at all.** They show their parts in words, such as “left: 扌 (hand), right: 昏 (dusk)”, or a radical, or only the code point. No definition was invented for them.
 
-The packaged extension is 15,083,268 bytes (14.4 MB).
+The packaged extension is 15,084,660 bytes (14.4 MB).
 
 Character shapes are described in words. The layout marks such as ⿰ are not shown, so a missing font cannot leave a dotted box.
 

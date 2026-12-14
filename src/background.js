@@ -1,7 +1,9 @@
-import { DEFAULT_SHORTCUT, TOGGLE_COMMAND } from "./lib/shortcut.js";
+import { CLOSE_COMMAND, DEFAULT_CLOSE_SHORTCUT, DEFAULT_SHORTCUT, TOGGLE_COMMAND } from "./lib/shortcut.js";
+import { nextCloseOnLeave } from "./lib/hover-dismiss.js";
 import { createToggleGate, nextEnabled } from "./lib/toggle.js";
 
 const allowToggle = createToggleGate(250);
+const allowClose = createToggleGate(250);
 
 function paint(enabled) {
   const on = enabled !== false;
@@ -16,13 +18,16 @@ function paint(enabled) {
 
 function ensureSettings() {
   chrome.storage.local.get("enabled", (local) => {
-    chrome.storage.sync.get(["enabled", "shortcut"], (sync) => {
+    chrome.storage.sync.get(["enabled", "shortcut", "closeShortcut"], (sync) => {
       const patch = {};
       if (!Object.prototype.hasOwnProperty.call(sync, "enabled")) {
         patch.enabled = local.enabled !== false;
       }
       if (!Object.prototype.hasOwnProperty.call(sync, "shortcut")) {
         patch.shortcut = DEFAULT_SHORTCUT;
+      }
+      if (!Object.prototype.hasOwnProperty.call(sync, "closeShortcut")) {
+        patch.closeShortcut = DEFAULT_CLOSE_SHORTCUT;
       }
       const enabled = Object.prototype.hasOwnProperty.call(patch, "enabled") ? patch.enabled : sync.enabled;
       if (Object.keys(patch).length) chrome.storage.sync.set(patch);
@@ -47,13 +52,24 @@ function toggleFromUser() {
   });
 }
 
+function toggleCloseFromUser() {
+  if (!allowClose()) return;
+  chrome.storage.sync.get({ closeOnLeave: false, recordingUntil: 0 }, ({ closeOnLeave, recordingUntil }) => {
+    if (recordingUntil > Date.now()) return;
+    const next = nextCloseOnLeave(closeOnLeave);
+    chrome.storage.sync.set({ closeOnLeave: next, closeNoticeAt: Date.now() });
+  });
+}
+
 chrome.commands.onCommand.addListener((command) => {
   if (command === TOGGLE_COMMAND) toggleFromUser();
+  if (command === CLOSE_COMMAND) toggleCloseFromUser();
 });
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (message?.type === "toggle-han-hover") {
-    toggleFromUser();
+  if (message?.type === "toggle-han-hover") toggleFromUser();
+  if (message?.type === "toggle-close-on-leave") toggleCloseFromUser();
+  if (message?.type === "toggle-han-hover" || message?.type === "toggle-close-on-leave") {
     sendResponse({ ok: true });
   }
 });
