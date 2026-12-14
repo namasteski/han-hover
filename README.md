@@ -52,7 +52,7 @@ The sample page `demo/chapter14.html` is inside the folder. To open a file from 
 
 ## What the card shows
 
-- The word or character under the mouse. A word such as 道德 is looked up as a whole, in traditional or simplified characters.
+- The character under the mouse, with its own pronunciation and English meaning. A useful compound such as 道德 can appear on a second line, as “In 道德: …”. A website name, a place, or a bare “see …” cross-reference does not replace that meaning.
 - Pinyin with tone marks, for example mín and dào dé.
 - The English meaning.
 - The name of the source for that meaning.
@@ -104,7 +104,7 @@ Cards that lead with English: **48,681 (47.3%)**, up from 47,833 (46.4%). Anothe
 
 **38,327 characters (37.2%) still have no dictionary gloss at all.** They show their parts in words, such as “left: 扌 (hand), right: 昏 (dusk)”, or a radical, or only the code point. No definition was invented for them.
 
-The packaged extension is 15,084,660 bytes (14.4 MB).
+The packaged extension is 15,088,614 bytes (14.4 MB).
 
 Character shapes are described in words. The layout marks such as ⿰ are not shown, so a missing font cannot leave a dotted box.
 

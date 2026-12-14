@@ -74,32 +74,64 @@ test("道 comes from CC-CEDICT", () => {
   assert.ok(result.translations.some((item) => /road/i.test(item.en)));
 });
 
-test("道德 is a word from either character", () => {
-  for (const index of [0, 1]) {
-    const result = lookup(dict, "道德", index);
-    assert.equal(result.matched, "道德");
-    assert.match(result.pinyin, /dào dé/);
-    assert.match(result.cedict.map((item) => item.gloss).join(" "), /virtue|morality|ethics/);
-  }
+test("道德 keeps each character's meaning and notes the compound", () => {
+  const dao = lookup(dict, "道德", 0);
+  assert.equal(dao.hovered, "道");
+  assert.equal(dao.matched, "道");
+  assert.match(dao.pinyin, /dào/);
+  assert.match(dao.cedict.map((item) => item.gloss).join(" "), /way|path|road|principle/);
+  assert.equal(dao.compound.text, "道德");
+  assert.match(dao.compound.gloss, /virtue|morality|ethics/);
+  const de = lookup(dict, "道德", 1);
+  assert.equal(de.hovered, "德");
+  assert.match(de.cedict.map((item) => item.gloss).join(" "), /virtue|goodness|morality/);
+  assert.doesNotMatch(de.cedict.map((item) => item.gloss).join(" "), /Germany/);
 });
 
-test("玄之又玄 is the whole phrase", () => {
+test("玄之又玄 keeps the hovered character and the classical phrase", () => {
   const result = lookup(dict, "玄之又玄", 2);
-  assert.equal(result.matched, "玄之又玄");
-  assert.equal(result.pinyin, "xuán zhī yòu xuán");
-  assert.match(result.cedict.map((item) => item.gloss).join(" "), /mystery/i);
+  assert.equal(result.hovered, "又");
+  assert.equal(result.matched, "又");
+  assert.match(result.pinyin, /yòu/);
+  assert.equal(result.compound.text, "玄之又玄");
+  assert.match(result.compound.gloss, /mystery/i);
 });
 
-test("traditional and simplified 無為 share the Daoist gloss", () => {
+test("無為 keeps the Daoist sense and drops the city name", () => {
+  const gloss = (result) => result.compound?.gloss || "";
   const traditional = lookup(dict, "無為", 1);
   const simplified = lookup(dict, "无为", 0);
-  assert.equal(traditional.matched, "無為");
-  assert.equal(simplified.matched, "无为");
-  const gloss = (result) => result.cedict.map((item) => item.gloss).join(" ");
+  assert.equal(traditional.hovered, "為");
+  assert.equal(simplified.hovered, "无");
+  assert.equal(traditional.compound.text, "無為");
+  assert.equal(simplified.compound.text, "无为");
   assert.match(gloss(traditional), /inaction|laissez-faire|Daoist/i);
   assert.match(gloss(simplified), /inaction|laissez-faire|Daoist/i);
-  assert.match(traditional.alternateForm, /无为/);
-  assert.match(simplified.alternateForm, /無為/);
+  assert.doesNotMatch(gloss(traditional), /市/);
+  assert.doesNotMatch(gloss(simplified), /市/);
+});
+
+test("知 in 知乎 leads with know, not the website", () => {
+  const result = lookup(dict, "知乎", 0);
+  assert.equal(result.hovered, "知");
+  assert.equal(result.matched, "知");
+  assert.match(result.cedict.map((item) => item.gloss).join(" "), /to know|to be aware/);
+  assert.equal(result.compound, null);
+  assert.doesNotMatch(result.visibleText, /Zhihu|zhihu\.com/);
+  const particle = lookup(dict, "知乎", 1);
+  assert.equal(particle.hovered, "乎");
+  assert.match(particle.cedict.map((item) => item.gloss).join(" "), /particle|in \/ at|question/i);
+  assert.equal(particle.compound, null);
+});
+
+test("愛 in 愛民 leads with love, not a district cross-reference", () => {
+  for (const text of ["愛民", "爱民"]) {
+    const result = lookup(dict, text, 0);
+    assert.equal(result.hovered, text[0]);
+    assert.match(result.cedict.map((item) => item.gloss).join(" "), /to love|affection/);
+    assert.equal(result.compound, null);
+    assert.doesNotMatch(result.visibleText, /愛民區|爱民区|Aimin/);
+  }
 });
 
 test("punctuation breaks a word", () => {

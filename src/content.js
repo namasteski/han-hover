@@ -272,10 +272,14 @@ function renderResult(result, dict) {
   const card = document.getElementById("han-hover-root").shadowRoot.querySelector(".card");
   const nodes = [];
   const head = el("div", "head");
-  head.append(el("span", "word", result.matched || result.hovered || ""));
+  head.append(el("span", "word", result.hovered || result.matched || ""));
   if (result.pinyin) head.append(el("span", "py", result.pinyin));
   nodes.push(head);
+  if (result.xrefNote) nodes.push(el("p", "alt", result.xrefNote));
   if (result.alternateForm) nodes.push(el("p", "alt", result.alternateForm));
+  if (result.compound?.text && result.compound.gloss) {
+    nodes.push(el("p", "compound", `In ${result.compound.text}: ${result.compound.gloss}`));
+  }
 
   const seenPinyin = new Set();
   for (const item of result.cedict || []) {
@@ -343,9 +347,16 @@ function renderResult(result, dict) {
 
   if (result.fallbackNote) nodes.push(el("p", "fallback", result.fallbackNote));
   if (result.meta) nodes.push(el("p", "meta", result.meta));
-  if (result.sources?.length) nodes.push(el("p", "source", `Source: ${result.sources.join(" · ")}`));
   const about = dict.about || {};
-  nodes.push(el("p", "footer", [about.cedict, about.unihan, about.wk, about.classical, about.ids].filter(Boolean).join(" · ")));
+  const licence = [about.cedict, about.unihan, about.wk, about.classical, about.ids].filter(Boolean).join(" · ");
+  const sourceLine = result.sources?.length ? result.sources.join(" · ") : "";
+  if (sourceLine || licence) {
+    const details = el("details", "sources");
+    details.append(el("summary", "", "Sources"));
+    if (sourceLine) details.append(el("p", "source", sourceLine));
+    if (licence) details.append(el("p", "footer", licence));
+    nodes.push(details);
+  }
 
   if (result.note) {
     const note = el("div", "note");

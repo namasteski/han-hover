@@ -1,4 +1,13 @@
 import { blockName, decodeU32, findSorted, hexUpper } from "./cjk.js";
+import {
+  edgedByParticle,
+  englishLeadProblem,
+  isClassicalGloss,
+  pinyinIsName,
+  realSenses,
+  splitSenses,
+  xrefTarget,
+} from "./gloss.js";
 import { describeIDS, plainLayout } from "./ids.js";
 import { convertPinyin, formatGloss } from "./pinyin.js";
 import { formatRadicalStroke } from "./radicals.js";
@@ -28,29 +37,36 @@ function asList(value) {
   return Array.isArray(value) ? value : [value];
 }
 
-function entryViews(dict, indexes) {
-  const views = [];
-  for (const index of indexes) {
-    const entry = dict.entries[index];
-    if (!entry) continue;
-    views.push({
-      pinyin: convertPinyin(entry[0]),
-      gloss: formatGloss(entry[1]),
-      trad: entry[2],
-      simp: entry[3],
-    });
-  }
-  return views;
-}
-
 function unihanRecord(dict, codePoint) {
   return dict.u[hexUpper(codePoint)] || null;
 }
 
-function cedictOfChar(dict, ch) {
-  const hits = asList(dict.idx[ch]);
+function realViews(dict, key, { compounds = false } = {}) {
+  const hits = asList(dict.idx[key]);
   if (!hits) return [];
-  return entryViews(dict, hits);
+  const views = [];
+  for (const index of hits) {
+    const entry = dict.entries[index];
+    if (!entry) continue;
+    const senses = realSenses(entry[1]);
+    if (!senses.length) continue;
+    const named = pinyinIsName(entry[0]);
+    if (compounds && named) continue;
+    views.push({
+      pinyin: convertPinyin(entry[0]),
+      gloss: formatGloss(senses.join(" / ")),
+      raw: senses.join(" / "),
+      named,
+      trad: entry[2],
+      simp: entry[3],
+    });
+  }
+  views.sort((a, b) => Number(a.named) - Number(b.named));
+  return views;
+}
+
+function cedictOfChar(dict, ch) {
+  return realViews(dict, ch);
 }
 
 function firstGloss(views) {
@@ -151,15 +167,53 @@ function selectNote(dict, hovered, matched, nearby) {
   return null;
 }
 
-function longestCedict(dict, chars, index) {
+function findCompound(dict, chars, index) {
   const maxLen = Math.min(dict.maxLen || 1, chars.length);
-  for (let len = maxLen; len >= 1; len--) {
+  for (let len = maxLen; len >= 2; len--) {
     const startMin = Math.max(0, index - len + 1);
     const startMax = Math.min(index, chars.length - len);
     for (let start = startMin; start <= startMax; start++) {
       const key = chars.slice(start, start + len).join("");
-      const hits = asList(dict.idx[key]);
-      if (hits) return { key, start, len, hits };
+      if (edgedByParticle(key)) {
+        const raw = rawGlosses(dict, key);
+        if (!isClassicalGloss(raw)) continue;
+      }
+      const views = realViews(dict, key, { compounds: true });
+      if (!views.length) continue;
+      return {
+        text: key,
+        pinyin: views.map((item) => item.pinyin).filter(Boolean).join("; "),
+        gloss: views.map((item) => item.gloss).join(" · "),
+      };
+    }
+  }
+  return null;
+}
+
+function rawGlosses(dict, key) {
+  const hits = asList(dict.idx[key]) || [];
+  return hits.map((index) => dict.entries[index]?.[1] || "").join(" / ");
+}
+
+function resolveXref(dict, key, depth, seen) {
+  if (depth > 3 || seen.has(key)) return null;
+  seen.add(key);
+  const direct = realViews(dict, key);
+  if (direct.length) {
+    return {
+      gloss: direct.map((item) => item.gloss).join(" · "),
+      pinyin: direct.map((item) => item.pinyin).filter(Boolean).join("; "),
+      note: "",
+    };
+  }
+  for (const index of asList(dict.idx[key]) || []) {
+    for (const sense of splitSenses(dict.entries[index]?.[1] || "")) {
+      const link = xrefTarget(sense);
+      if (!link || seen.has(link.target)) continue;
+      const resolved = resolveXref(dict, link.target, depth + 1, seen);
+      if (!resolved?.gloss) continue;
+      const note = link.kind === "variant" ? `variant of ${link.target}` : `see ${link.target}`;
+      return { ...resolved, note: resolved.note || note };
     }
   }
   return null;
@@ -177,11 +231,19 @@ export function lookup(dict, text, index = 0, nearby = "") {
   if (index < 0 || index >= chars.length) index = 0;
   const hovered = chars[index];
   const codePoint = hovered.codePointAt(0);
-  const word = longestCedict(dict, chars, index);
-  const matched = word ? word.key : hovered;
+  const matched = hovered;
   const single = String.fromCodePoint(codePoint);
   const record = unihanRecord(dict, codePoint);
-  const cedict = word ? entryViews(dict, word.hits) : [];
+  let cedict = cedictOfChar(dict, hovered);
+  let xrefNote = "";
+  if (!cedict.length) {
+    const resolved = resolveXref(dict, hovered, 0, new Set());
+    if (resolved?.gloss && resolved.note && !englishLeadProblem(resolved.gloss)) {
+      cedict = [{ pinyin: resolved.pinyin, gloss: resolved.gloss, trad: "", simp: "" }];
+      xrefNote = resolved.note;
+    }
+  }
+  const compound = findCompound(dict, chars, index);
   const sources = [];
   let pinyin = "";
   let unihanDefinition = "";
@@ -198,30 +260,30 @@ export function lookup(dict, text, index = 0, nearby = "") {
   }
 
   const mandarin = record?.m || "";
-  if (!word || word.len === 1) {
-    if (mandarin) {
-      sources.push("Unihan kMandarin");
-      pinyin = mergePinyin(mandarin, pinyin);
-    } else if (record?.alt) {
-      sources.push("Unihan reading");
-      pinyin = pinyin || record.alt;
-    }
-    if (record?.d && !cedict.length) {
-      unihanDefinition = record.d;
-      sources.push("Unihan kDefinition");
-    }
-    if (!cedict.length && !unihanDefinition && record?.extra) otherReadings = record.extra;
-    if (!cedict.length && !unihanDefinition) {
-      wiktionary = dict.wk?.[hexUpper(codePoint)] || "";
-      if (wiktionary) sources.push("English Wiktionary");
+  if (mandarin) {
+    sources.push("Unihan kMandarin");
+    pinyin = mergePinyin(mandarin, pinyin);
+  } else if (record?.alt) {
+    sources.push("Unihan reading");
+    pinyin = pinyin || record.alt;
+  }
+  if (record?.d && !cedict.length && !englishLeadProblem(record.d)) {
+    unihanDefinition = record.d;
+    sources.push("Unihan kDefinition");
+  }
+  if (!cedict.length && !unihanDefinition && record?.extra) otherReadings = record.extra;
+  if (!cedict.length && !unihanDefinition) {
+    const wiki = dict.wk?.[hexUpper(codePoint)] || "";
+    if (wiki && !englishLeadProblem(wiki)) {
+      wiktionary = wiki;
+      sources.push("English Wiktionary");
     }
   }
 
   const hasEnglish = Boolean(cedict.length || unihanDefinition || wiktionary);
-  const isSingle = !word || word.len === 1;
-  let variants = isSingle ? directVariants(dict, codePoint) : [];
+  let variants = directVariants(dict, codePoint);
   let variantMeaning = null;
-  if (isSingle && !hasEnglish) {
+  if (!hasEnglish) {
     const resolved = resolveVariant(dict, codePoint, 0, new Set());
     if (resolved && !resolved.spoof) {
       variantMeaning = resolved;
@@ -233,7 +295,7 @@ export function lookup(dict, text, index = 0, nearby = "") {
     variants = variants.filter((item) => item.kind === "compat" || item.kind === "trad" || item.kind === "simp" || item.kind === "z");
   }
 
-  const translations = isSingle ? translationEntries(dict, codePoint, hasEnglish) : [];
+  const translations = translationEntries(dict, codePoint, hasEnglish);
   for (const item of translations) {
     sources.push(item.en ? `Translation of ${item.label}` : item.label);
   }
@@ -272,7 +334,7 @@ export function lookup(dict, text, index = 0, nearby = "") {
   const metaParts = [`U+${hexUpper(codePoint)}`];
   if (block) metaParts.push(block);
   if (radicalText) metaParts.push(radicalText);
-  const meta = `${word && word.len > 1 ? `Hovered character ${hovered} · ` : ""}${metaParts.join(" · ")}`;
+  const meta = metaParts.join(" · ");
 
   let fallbackNote = "";
   if (!hasEnglish && !variantMeaning && !translations.length) {
@@ -283,18 +345,20 @@ export function lookup(dict, text, index = 0, nearby = "") {
     if (!sources.length) sources.push(block ? "Unicode" : "code point");
   }
 
-  const alternateForm = alternateOf(cedict, matched);
-  const note = selectNote(dict, hovered, matched, nearby);
+  const alternateForm = alternateOf(cedict, hovered);
+  const note = selectNote(dict, hovered, compound?.text || hovered, nearby);
   const indexes = !cedict.length && !unihanDefinition ? record?.ix || "" : "";
 
   const result = {
     matched,
-    matchStart: word ? word.start : index,
-    matchLength: word ? word.len : 1,
+    matchStart: index,
+    matchLength: 1,
     hovered,
     codePoint,
     pinyin,
     cedict,
+    compound,
+    xrefNote,
     unihanDefinition,
     wiktionary,
     translations,
@@ -311,6 +375,39 @@ export function lookup(dict, text, index = 0, nearby = "") {
     tier,
     radical: radicalText,
   };
+  result.visibleText = renderText(result);
+  return repairLead(result);
+}
+
+export function leadProblem(result) {
+  if (!result || result.tier === "empty") return "empty";
+  let english = "";
+  if (result.cedict?.length) english = result.cedict[0].gloss;
+  else if (result.unihanDefinition) english = result.unihanDefinition;
+  else if (result.wiktionary) english = result.wiktionary;
+  else if (result.variantMeaning?.gloss) english = result.variantMeaning.gloss;
+  else english = (result.translations || []).find((item) => item.en)?.en || "";
+  if (english) return englishLeadProblem(english);
+  if ((result.translations || []).some((item) => item.zh)) return "";
+  if (result.ids?.plain || result.fallbackNote) return "";
+  return result.meta ? "metadata" : "empty";
+}
+
+function repairLead(result) {
+  if (!leadProblem(result)) return result;
+  result.cedict = (result.cedict || []).filter((item) => !englishLeadProblem(item.gloss));
+  if (englishLeadProblem(result.unihanDefinition)) result.unihanDefinition = "";
+  if (englishLeadProblem(result.wiktionary)) result.wiktionary = "";
+  if (result.variantMeaning && englishLeadProblem(result.variantMeaning.gloss)) result.variantMeaning = null;
+  result.translations = (result.translations || []).map((item) => (
+    item.en && englishLeadProblem(item.en) ? { ...item, en: "" } : item
+  )).filter((item) => item.en || item.zh);
+  if (!result.ids?.plain && !result.fallbackNote && !(result.translations || []).some((item) => item.zh)) {
+    result.fallbackNote = "No dictionary definition or component breakdown is on record for this character.";
+  }
+  if (!result.cedict.length && !result.unihanDefinition && !result.wiktionary && result.tier === "cedict") {
+    result.tier = result.translations?.some((item) => item.en) ? "translated" : result.ids ? "ids" : "codepoint";
+  }
   result.visibleText = renderText(result);
   return result;
 }
@@ -362,6 +459,8 @@ export function renderText(result) {
   if (!result) return "";
   const lines = [result.matched, result.pinyin, result.alternateForm];
   for (const item of result.cedict || []) lines.push(item.pinyin, item.gloss);
+  if (result.xrefNote) lines.push(result.xrefNote);
+  if (result.compound?.text) lines.push(`In ${result.compound.text}: ${result.compound.gloss}`);
   if (result.unihanDefinition) lines.push(result.unihanDefinition);
   if (result.wiktionary) lines.push(result.wiktionary);
   for (const item of result.translations || []) {

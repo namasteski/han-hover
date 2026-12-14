@@ -77,6 +77,9 @@ details.original summary { cursor: pointer; }
 .note p { margin: 0; }
 .note .cite { margin-top: 6px; color: #5e564c; font-size: 12px; }
 .fallback { color: #3f3a34; }
+.compound { margin: 8px 0 0; color: #444; }
 .meta, .source, .footer, .indexes { color: #6f675d; font-size: 12px; }
+details.sources { margin-top: 8px; color: #6f675d; font-size: 12px; }
+details.sources summary { cursor: pointer; }
 .loading { font-size: 14px; color: #3f3a34; }
 `;
