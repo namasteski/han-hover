@@ -78,6 +78,9 @@ details.original summary { cursor: pointer; }
 .note .cite { margin-top: 6px; color: #5e564c; font-size: 12px; }
 .fallback { color: #3f3a34; }
 .compound { margin: 8px 0 0; color: #444; }
+.mode { margin: 4px 0 0; color: #7a7166; font-size: 12px; }
+details.classical { margin-top: 8px; }
+details.classical summary { cursor: pointer; color: #6f675d; font-size: 12px; }
 .meta, .source, .footer, .indexes { color: #6f675d; font-size: 12px; }
 details.sources { margin-top: 8px; color: #6f675d; font-size: 12px; }
 details.sources summary { cursor: pointer; }

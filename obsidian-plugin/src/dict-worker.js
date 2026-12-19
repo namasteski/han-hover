@@ -21,7 +21,7 @@ self.onmessage = async (event) => {
     return;
   }
   try {
-    const result = lookup(dict, message.text, message.index, message.nearby || "");
+    const result = lookup(dict, message.text, message.index, message.nearby || "", message.mode || "classical");
     self.postMessage({
       type: "result",
       id: message.id,

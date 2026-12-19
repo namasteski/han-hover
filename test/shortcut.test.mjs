@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formatCombo, sameCombo, validateShortcut, DEFAULT_CLOSE_SHORTCUT, DEFAULT_SHORTCUT } from "../src/lib/shortcut.js";
+import {
+  formatCombo,
+  sameCombo,
+  validateShortcut,
+  DEFAULT_CLOSE_SHORTCUT,
+  DEFAULT_SHORTCUT,
+  OLD_DEFAULT_CLOSE_SHORTCUT,
+  OLD_DEFAULT_SHORTCUT,
+  migrateShortcut,
+} from "../src/lib/shortcut.js";
 import { closeOnLeaveNotice, nextCloseOnLeave } from "../src/lib/hover-dismiss.js";
 import { createToggleGate, nextEnabled } from "../src/lib/toggle.js";
 
@@ -69,26 +78,26 @@ test("warns for a shortcut websites and editors commonly use", () => {
   assert.equal(result.display, "Ctrl+B");
   assert.equal(
     result.message,
-    "Websites often use Ctrl+B (bold text). If you pick it, Han Hover will take it over on every page.",
+    "Ctrl+B is saved. Websites often use Ctrl+B (bold text), so Han Hover will take it over on every page.",
   );
-  assert.equal(result.useLabel, "Use Ctrl+B");
-  assert.equal(result.chooseLabel, "Choose another");
+  assert.equal(result.useLabel, undefined);
+  assert.equal(result.chooseLabel, undefined);
 });
 
-test("accepts Alt+Shift+H and formats modifiers in a stable order", () => {
-  const result = validateShortcut(press("KeyH", { alt: true, shift: true }));
+test("accepts Alt+Z and formats modifiers in a stable order", () => {
+  const result = validateShortcut(press("KeyZ", { alt: true }));
   assert.equal(result.status, "ok");
-  assert.equal(result.display, "Alt+Shift+H");
-  assert.equal(result.message, "Alt+Shift+H is available and saved.");
+  assert.equal(result.display, "Alt+Z");
+  assert.equal(result.message, "Alt+Z is available and saved.");
   assert.equal(formatCombo(press("KeyK", { ctrl: true, alt: true, shift: true })), "Ctrl+Alt+Shift+K");
 });
 
 test("the extension's own toggle command is the same action, not a conflict", () => {
   const commands = [
-    { name: "toggle-enabled", shortcut: "Alt+Shift+H", description: "Turn Han Hover on or off" },
+    { name: "toggle-enabled", shortcut: "Alt+Z", description: "Turn Han Hover on or off" },
     { name: "other", shortcut: "Alt+Shift+J", description: "Do something else" },
   ];
-  const same = validateShortcut(press("KeyH", { alt: true, shift: true }), { commands });
+  const same = validateShortcut(press("KeyZ", { alt: true }), { commands });
   assert.equal(same.status, "ok");
   const clash = validateShortcut(press("KeyJ", { alt: true, shift: true }), { commands });
   assert.equal(clash.status, "reject");
@@ -110,30 +119,38 @@ test("a shortcut cannot be both the on/off key and the close-on-leave key", () =
     otherName: "on/off shortcut",
   });
   assert.equal(taken.status, "reject");
-  assert.equal(taken.message, "Alt+Shift+H is already your on/off shortcut.");
+  assert.equal(taken.message, "Alt+Z is already your on/off shortcut.");
   const reverse = validateShortcut(DEFAULT_CLOSE_SHORTCUT, {
     purpose: "toggle",
     otherShortcut: DEFAULT_CLOSE_SHORTCUT,
     otherName: "close-on-leave shortcut",
   });
   assert.equal(reverse.status, "reject");
-  assert.equal(reverse.message, "Alt+Shift+J is already your close-on-leave shortcut.");
+  assert.equal(reverse.message, "Alt+X is already your close-on-leave shortcut.");
   const fromCommand = validateShortcut(DEFAULT_SHORTCUT, {
     purpose: "close",
-    commands: [{ name: "toggle-enabled", shortcut: "Alt+Shift+H", description: "Turn Han Hover on or off" }],
+    commands: [{ name: "toggle-enabled", shortcut: "Alt+Z", description: "Turn Han Hover on or off" }],
   });
-  assert.equal(fromCommand.message, "Alt+Shift+H is already your on/off shortcut.");
+  assert.equal(fromCommand.message, "Alt+Z is already your on/off shortcut.");
 });
 
-test("Alt+Shift+J is free for the close-on-leave shortcut", () => {
+test("Alt+X is free for the close-on-leave shortcut", () => {
   const result = validateShortcut(DEFAULT_CLOSE_SHORTCUT, {
     purpose: "close",
     otherShortcut: DEFAULT_SHORTCUT,
     otherName: "on/off shortcut",
-    commands: [{ name: "toggle-enabled", shortcut: "Alt+Shift+H", description: "Turn Han Hover on or off" }],
+    commands: [{ name: "toggle-enabled", shortcut: "Alt+Z", description: "Turn Han Hover on or off" }],
   });
   assert.equal(result.status, "ok");
-  assert.equal(result.display, "Alt+Shift+J");
+  assert.equal(result.display, "Alt+X");
+});
+
+test("untouched old defaults migrate, and a custom shortcut stays", () => {
+  assert.equal(formatCombo(migrateShortcut(OLD_DEFAULT_SHORTCUT, OLD_DEFAULT_SHORTCUT, DEFAULT_SHORTCUT)), "Alt+Z");
+  assert.equal(formatCombo(migrateShortcut(OLD_DEFAULT_CLOSE_SHORTCUT, OLD_DEFAULT_CLOSE_SHORTCUT, DEFAULT_CLOSE_SHORTCUT)), "Alt+X");
+  const custom = press("KeyB", { ctrl: true, alt: true });
+  assert.equal(migrateShortcut(custom, OLD_DEFAULT_SHORTCUT, DEFAULT_SHORTCUT), custom);
+  assert.equal(migrateShortcut(null, OLD_DEFAULT_SHORTCUT, DEFAULT_SHORTCUT), null);
 });
 
 test("the close-on-leave hotkey flips the setting and names the new state", () => {

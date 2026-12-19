@@ -1,3 +1,4 @@
+import { DEFAULT_MODE, normalizeMode } from "./lib/mode.js";
 import {
   DEFAULT_CLOSE_SHORTCUT,
   DEFAULT_SHORTCUT,
@@ -10,15 +11,13 @@ import {
 const status = document.getElementById("status");
 const toggle = document.getElementById("toggle");
 const closeOnLeaveInput = document.getElementById("close-on-leave");
-const commandNote = document.getElementById("command-note");
+const modeClassical = document.getElementById("mode-classical");
+const modeModern = document.getElementById("mode-modern");
 
 const fields = {
   toggle: {
     button: document.getElementById("recorder"),
     message: document.getElementById("shortcut-message"),
-    confirm: document.getElementById("confirm-row"),
-    use: document.getElementById("confirm-save"),
-    choose: document.getElementById("confirm-cancel"),
     storageKey: "shortcut",
     purpose: "toggle",
     otherName: "close-on-leave shortcut",
@@ -28,9 +27,6 @@ const fields = {
   close: {
     button: document.getElementById("close-recorder"),
     message: document.getElementById("close-message"),
-    confirm: document.getElementById("close-confirm"),
-    use: document.getElementById("close-use"),
-    choose: document.getElementById("close-other"),
     storageKey: "closeShortcut",
     purpose: "close",
     otherName: "on/off shortcut",
@@ -42,7 +38,6 @@ const fields = {
 let saved = { toggle: DEFAULT_SHORTCUT, close: DEFAULT_CLOSE_SHORTCUT };
 let commands = [];
 let listening = null;
-let pending = null;
 
 function renderEnabled(enabled) {
   const on = enabled !== false;
@@ -50,6 +45,14 @@ function renderEnabled(enabled) {
   toggle.textContent = on ? "Turn off" : "Turn on";
   toggle.classList.toggle("off", !on);
   toggle.setAttribute("aria-checked", on ? "true" : "false");
+}
+
+function renderMode(mode) {
+  const classical = normalizeMode(mode) !== "modern";
+  modeClassical.setAttribute("aria-checked", classical ? "true" : "false");
+  modeModern.setAttribute("aria-checked", classical ? "false" : "true");
+  modeClassical.classList.toggle("on", classical);
+  modeModern.classList.toggle("on", !classical);
 }
 
 function showCombo(which, shortcut) {
@@ -62,18 +65,16 @@ function setMessage(which, text, kind) {
   node.className = `message ${kind || ""}`.trim();
 }
 
-function hideConfirm(which) {
-  fields[which].confirm.hidden = true;
-}
-
 chrome.storage.sync.get({
   enabled: true,
   shortcut: DEFAULT_SHORTCUT,
   closeOnLeave: false,
   closeShortcut: DEFAULT_CLOSE_SHORTCUT,
+  mode: DEFAULT_MODE,
 }, (stored) => {
   renderEnabled(stored.enabled);
   closeOnLeaveInput.checked = stored.closeOnLeave === true;
+  renderMode(stored.mode);
   saved.toggle = stored.shortcut || null;
   saved.close = stored.closeShortcut || null;
   showCombo("toggle", saved.toggle);
@@ -84,6 +85,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "sync") return;
   if (changes.enabled) renderEnabled(changes.enabled.newValue);
   if (changes.closeOnLeave) closeOnLeaveInput.checked = changes.closeOnLeave.newValue === true;
+  if (changes.mode) renderMode(changes.mode.newValue);
   if (changes.shortcut) {
     saved.toggle = changes.shortcut.newValue || null;
     if (listening !== "toggle") showCombo("toggle", saved.toggle);
@@ -110,6 +112,15 @@ closeOnLeaveInput.addEventListener("change", () => {
   chrome.storage.sync.set({ closeOnLeave: closeOnLeaveInput.checked });
 });
 
+function setMode(mode) {
+  const next = normalizeMode(mode);
+  chrome.storage.sync.set({ mode: next });
+  renderMode(next);
+}
+
+modeClassical.addEventListener("click", () => setMode("classical"));
+modeModern.addEventListener("click", () => setMode("modern"));
+
 function otherShortcut(which) {
   return which === "toggle" ? saved.close : saved.toggle;
 }
@@ -123,9 +134,6 @@ function stopListening() {
 
 function startListening(which) {
   listening = which;
-  pending = null;
-  hideConfirm("toggle");
-  hideConfirm("close");
   for (const name of ["toggle", "close"]) {
     fields[name].button.classList.toggle("recording", name === which);
     if (name !== which) showCombo(name, saved[name]);
@@ -169,50 +177,16 @@ window.addEventListener("keydown", (event) => {
     setMessage(which, result.message, "bad");
     return;
   }
-  if (result.status === "warn") {
-    pending = { which, combo };
-    listening = null;
-    fields[which].button.classList.remove("recording");
-    showCombo(which, combo);
-    fields[which].use.textContent = result.useLabel;
-    fields[which].choose.textContent = result.chooseLabel;
-    fields[which].confirm.hidden = false;
-    setMessage(which, result.message, "warn");
-    chrome.storage.sync.set({ recordingUntil: Date.now() + 60000 });
-    return;
-  }
-  save(which, combo, result.message);
+  save(which, combo, result.message, result.status === "warn" ? "warn" : "ok");
 }, true);
 
-function save(which, combo, text) {
-  pending = null;
-  hideConfirm(which);
+function save(which, combo, text, kind) {
   stopListening();
   saved[which] = combo;
   chrome.storage.sync.set({ [fields[which].storageKey]: combo });
   showCombo(which, combo);
-  setMessage(which, text, "ok");
+  setMessage(which, text, kind);
 }
-
-fields.toggle.use.addEventListener("click", () => {
-  if (pending?.which !== "toggle") return;
-  const display = formatCombo(pending.combo);
-  save("toggle", pending.combo, `${display} is available and saved.`);
-});
-fields.close.use.addEventListener("click", () => {
-  if (pending?.which !== "close") return;
-  const display = formatCombo(pending.combo);
-  save("close", pending.combo, `${display} is available and saved.`);
-});
-
-function chooseAnother(which) {
-  pending = null;
-  hideConfirm(which);
-  startListening(which);
-}
-
-fields.toggle.choose.addEventListener("click", () => chooseAnother("toggle"));
-fields.close.choose.addEventListener("click", () => chooseAnother("close"));
 
 window.addEventListener("pagehide", () => {
   chrome.storage.sync.set({ recordingUntil: 0 });

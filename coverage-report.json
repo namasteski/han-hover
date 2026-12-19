@@ -4,24 +4,24 @@
   "empty": 0,
   "percentShown": 100,
   "buckets": {
-    "cedict": 13168,
-    "unihan": 10675,
-    "wiktionary": 3626,
-    "variant": 1728,
-    "translated": 18917,
-    "chinese": 16057,
-    "ids": 38603,
-    "radical": 202,
+    "cedict": 13161,
+    "unihan": 10679,
+    "wiktionary": 3732,
+    "variant": 1611,
+    "translated": 18835,
+    "chinese": 16086,
+    "ids": 38667,
+    "radical": 205,
     "codepoint": 23,
     "empty": 0
   },
   "overlap": {
-    "cedict": 13168,
-    "unihan": 10675,
-    "wiktionary": 3626,
-    "variant": 1556,
-    "translated": 58072,
-    "ids": 38603,
+    "cedict": 13161,
+    "unihan": 10679,
+    "wiktionary": 3732,
+    "variant": 1566,
+    "translated": 58066,
+    "ids": 38667,
     "radical": 102968
   }
 }

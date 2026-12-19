@@ -13,10 +13,12 @@ import {
   writingModeOf,
 } from "../../src/lib/hit.js";
 import { placePopup } from "../../src/lib/place.js";
+import { DEFAULT_MODE, modeLabel, nextMode, normalizeMode } from "../../src/lib/mode.js";
 
 const DEFAULT_SETTINGS = {
   enabled: true,
   closeOnLeave: false,
+  mode: DEFAULT_MODE,
 };
 
 export default class HanHoverPlugin extends Plugin {
@@ -32,6 +34,7 @@ export default class HanHoverPlugin extends Plugin {
   requestId = 0;
   enabled = true;
   closeOnLeave = false;
+  mode = DEFAULT_MODE;
   pinned = false;
   hideTimer = 0;
   lastKey = "";
@@ -47,6 +50,7 @@ export default class HanHoverPlugin extends Plugin {
     await this.loadSettings();
     this.enabled = this.settings.enabled !== false;
     this.closeOnLeave = this.settings.closeOnLeave === true;
+    this.mode = normalizeMode(this.settings.mode);
     this.mountCard();
     this.statusEl = this.addStatusBarItem();
     this.statusEl.addClass("han-hover-status");
@@ -57,14 +61,19 @@ export default class HanHoverPlugin extends Plugin {
     this.addCommand({
       id: "toggle-enabled",
       name: "Turn Han Hover on or off",
-      hotkeys: [{ modifiers: ["Alt", "Shift"], key: "H" }],
+      hotkeys: [{ modifiers: ["Alt"], key: "Z" }],
       callback: () => this.toggleEnabled(),
     });
     this.addCommand({
       id: "toggle-close-on-leave",
       name: "Turn close-on-leave on or off",
-      hotkeys: [{ modifiers: ["Alt", "Shift"], key: "J" }],
+      hotkeys: [{ modifiers: ["Alt"], key: "X" }],
       callback: () => this.toggleCloseOnLeave(),
+    });
+    this.addCommand({
+      id: "toggle-classical-modern",
+      name: "Switch between Classical and Modern Chinese",
+      callback: () => this.toggleMode(),
     });
     this.addSettingTab(new HanHoverSettingTab(this.app, this));
 
@@ -97,6 +106,7 @@ export default class HanHoverPlugin extends Plugin {
     await this.saveData(this.settings);
     this.enabled = this.settings.enabled !== false;
     this.closeOnLeave = this.settings.closeOnLeave === true;
+    this.mode = normalizeMode(this.settings.mode);
     this.applyCardPointer();
     this.paintStatus();
     if (!this.enabled) this.hide();
@@ -118,10 +128,18 @@ export default class HanHoverPlugin extends Plugin {
     this.showCloseNotice(this.closeOnLeave);
   }
 
+  async toggleMode() {
+    this.settings.mode = nextMode(this.settings.mode);
+    await this.saveSettings();
+    this.showModeNotice(this.mode);
+    if (this.activeHit && this.host.style.display !== "none") this.showHit(this.activeHit);
+  }
+
   paintStatus() {
     if (!this.statusEl) return;
     const on = this.enabled;
-    this.statusEl.setText(on ? "Han Hover: ON" : "Han Hover: OFF");
+    const mode = normalizeMode(this.mode) === "modern" ? "Modern" : "Classical";
+    this.statusEl.setText(on ? `Han Hover: ON · ${mode}` : "Han Hover: OFF");
   }
 
   mountCard() {
@@ -165,6 +183,22 @@ export default class HanHoverPlugin extends Plugin {
       document.body.append(note);
     }
     note.textContent = closeOnLeaveNotice(on);
+    note.style.display = "block";
+    window.clearTimeout(this.noticeTimer);
+    this.noticeTimer = window.setTimeout(() => {
+      note.style.display = "none";
+    }, 1600);
+  }
+
+  showModeNotice(mode) {
+    let note = document.getElementById("han-hover-notice");
+    if (!note) {
+      note = document.createElement("div");
+      note.id = "han-hover-notice";
+      note.style.cssText = "position:fixed;z-index:2147483647;left:50%;bottom:24px;transform:translateX(-50%);pointer-events:none;margin:0;padding:8px 12px;border-radius:8px;background:#1c1915;color:#fffdf8;font:14px/1.3 'Segoe UI',sans-serif;";
+      document.body.append(note);
+    }
+    note.textContent = modeLabel(mode);
     note.style.display = "block";
     window.clearTimeout(this.noticeTimer);
     this.noticeTimer = window.setTimeout(() => {
@@ -369,7 +403,7 @@ export default class HanHoverPlugin extends Plugin {
         resolve: (message) => resolve(message.result),
         reject,
       });
-      this.worker.postMessage({ type: "lookup", id, text, index, nearby });
+      this.worker.postMessage({ type: "lookup", id, text, index, nearby, mode: this.mode });
     });
   }
 }
@@ -394,6 +428,17 @@ class HanHoverSettingTab extends PluginSettingTab {
           await this.plugin.saveSettings();
         }));
     new Setting(containerEl)
+      .setName("Chinese reading mode")
+      .setDesc("Classical is the default. It keeps older senses and leaves out modern slang. Modern shows the ordinary dictionary and folds the classical dictionaries away.")
+      .addDropdown((dropdown) => dropdown
+        .addOption("classical", "Classical")
+        .addOption("modern", "Modern")
+        .setValue(normalizeMode(this.plugin.settings.mode))
+        .onChange(async (value) => {
+          this.plugin.settings.mode = normalizeMode(value);
+          await this.plugin.saveSettings();
+        }));
+    new Setting(containerEl)
       .setName("Close the card when the pointer leaves the character")
       .setDesc("Off: you can move onto the card and copy the text. On: the card closes as soon as the pointer leaves the character, and the text cannot be selected.")
       .addToggle((toggle) => toggle
@@ -403,7 +448,7 @@ class HanHoverSettingTab extends PluginSettingTab {
           await this.plugin.saveSettings();
         }));
     containerEl.createEl("p", {
-      text: "Hotkeys: Alt+Shift+H turns Han Hover on or off. Alt+Shift+J turns close-on-leave on or off. Change them in Settings → Hotkeys. Those two combinations are not Obsidian defaults.",
+      text: "Hotkeys: Alt+Z turns Han Hover on or off. Alt+X turns close-on-leave on or off. Switch between Classical and Modern Chinese from the command palette. Change hotkeys in Settings → Hotkeys.",
     });
   }
 }

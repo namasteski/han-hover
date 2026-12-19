@@ -149,12 +149,21 @@ def load_shuowen():
     return store
 
 
-def glosses_from_senses(entry, english):
+SKIP_TRANSLATION_TAGS = {
+    "vulgar", "slang", "colloquial", "Internet", "neologism", "dialectal",
+    "offensive", "derogatory", "Cantonese", "Hokkien", "Jin", "Wu", "Xiang",
+    "Puxian-Min", "Southern", "classifier",
+}
+
+
+def glosses_from_senses(entry, english, translation=False):
     word = entry.get("word") or ""
     found = []
     for sense in entry.get("senses") or []:
         tags = sense.get("tags") or []
         if "no-gloss" in tags:
+            continue
+        if translation and any(tag in SKIP_TRANSLATION_TAGS for tag in tags):
             continue
         for gloss in sense.get("glosses") or []:
             cleaned = useful_en(gloss) if english else useful_zh(gloss, word)
@@ -163,7 +172,7 @@ def glosses_from_senses(entry, english):
     return found
 
 
-def scan_jsonl(path, english, store):
+def scan_jsonl(path, english, store, translation_store=None):
     opener = gzip.open if str(path).endswith(".gz") else open
     lines = 0
     kept_lines = 0
@@ -183,10 +192,13 @@ def scan_jsonl(path, english, store):
             except json.JSONDecodeError:
                 continue
             pieces = glosses_from_senses(entry, english)
-            if not pieces:
-                continue
-            kept_lines += 1
-            add(store, word, " / ".join(pieces[:4]), 240 if english else 180)
+            if pieces:
+                kept_lines += 1
+                add(store, word, " / ".join(pieces[:4]), 240 if english else 180)
+            if translation_store is not None and english:
+                richer = glosses_from_senses(entry, True, translation=True)
+                if richer:
+                    add(translation_store, word, " / ".join(richer[:12]), 500)
     print(f"{path.name}: lines {lines}, character gloss lines {kept_lines}, stored {len(store)}")
 
 
@@ -194,11 +206,12 @@ def main():
     kx = load_kangxi()
     sw = load_shuowen()
     wk = {}
+    wk_all = {}
     zw = {}
     en_path = CACHE / "en-zh.jsonl"
     zh_path = CACHE / "zh-extract.jsonl.gz"
     if en_path.exists():
-        scan_jsonl(en_path, True, wk)
+        scan_jsonl(en_path, True, wk, wk_all)
     else:
         print("missing", en_path)
     if zh_path.exists():
@@ -208,7 +221,9 @@ def main():
     for label, store in (("Shuowen", sw), ("Kangxi", kx), ("English Wiktionary", wk), ("Chinese Wiktionary", zw)):
         text = store.get("636A", "")
         print(f"捪 {label}: {text[:180]}")
-    payload = {"sw": sw, "kx": kx, "wk": wk, "zw": zw}
+    print("實 translation senses:", (wk_all.get("5BE6") or "")[:200])
+    print("象 translation senses:", (wk_all.get("8C61") or "")[:240])
+    payload = {"sw": sw, "kx": kx, "wk": wk, "wk_all": wk_all, "zw": zw}
     OUT.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print("wrote", OUT, "bytes", OUT.stat().st_size)
 

@@ -3,11 +3,13 @@ import {
   edgedByParticle,
   englishLeadProblem,
   isClassicalGloss,
+  isModernOnlyGloss,
   pinyinIsName,
-  realSenses,
+  sensesForMode,
   splitSenses,
   xrefTarget,
 } from "./gloss.js";
+import { normalizeMode } from "./mode.js";
 import { describeIDS, plainLayout } from "./ids.js";
 import { convertPinyin, formatGloss } from "./pinyin.js";
 import { formatRadicalStroke } from "./radicals.js";
@@ -41,14 +43,14 @@ function unihanRecord(dict, codePoint) {
   return dict.u[hexUpper(codePoint)] || null;
 }
 
-function realViews(dict, key, { compounds = false } = {}) {
+function realViews(dict, key, { compounds = false, mode = "classical" } = {}) {
   const hits = asList(dict.idx[key]);
   if (!hits) return [];
   const views = [];
   for (const index of hits) {
     const entry = dict.entries[index];
     if (!entry) continue;
-    const senses = realSenses(entry[1]);
+    const senses = sensesForMode(entry[1], mode);
     if (!senses.length) continue;
     const named = pinyinIsName(entry[0]);
     if (compounds && named) continue;
@@ -65,8 +67,8 @@ function realViews(dict, key, { compounds = false } = {}) {
   return views;
 }
 
-function cedictOfChar(dict, ch) {
-  return realViews(dict, ch);
+function cedictOfChar(dict, ch, mode = "classical") {
+  return realViews(dict, ch, { mode });
 }
 
 function firstGloss(views) {
@@ -74,18 +76,21 @@ function firstGloss(views) {
   return views[0].gloss.split(" / ")[0] || views[0].gloss;
 }
 
-function ownEnglish(dict, codePoint) {
+function ownEnglish(dict, codePoint, mode = "classical") {
   const ch = String.fromCodePoint(codePoint);
-  const cedict = cedictOfChar(dict, ch);
+  const cedict = cedictOfChar(dict, ch, mode);
   if (cedict.length) return { gloss: cedict.map((item) => item.gloss).join(" · "), pinyin: cedict.map((item) => item.pinyin).filter(Boolean).join("; "), from: "cedict" };
   const record = unihanRecord(dict, codePoint);
   if (record?.d) return { gloss: record.d, pinyin: record.m || "", from: "unihan" };
   const wiktionary = dict.wk?.[hexUpper(codePoint)];
-  if (wiktionary) return { gloss: wiktionary, pinyin: record?.m || "", from: "wiktionary" };
+  if (wiktionary) {
+    const senses = sensesForMode(wiktionary, mode);
+    if (senses.length) return { gloss: senses.join(" / "), pinyin: record?.m || "", from: "wiktionary" };
+  }
   return null;
 }
 
-function resolveVariant(dict, codePoint, depth, seen) {
+function resolveVariant(dict, codePoint, depth, seen, mode = "classical") {
   if (depth > 3 || seen.has(codePoint)) return null;
   seen.add(codePoint);
   const record = unihanRecord(dict, codePoint);
@@ -95,7 +100,7 @@ function resolveVariant(dict, codePoint, depth, seen) {
       if (pair[0] !== kind) continue;
       const target = Number.parseInt(pair[1], 16);
       if (!Number.isFinite(target) || seen.has(target)) continue;
-      const own = ownEnglish(dict, target);
+      const own = ownEnglish(dict, target, mode);
       if (own) {
         return {
           codePoint: target,
@@ -106,14 +111,14 @@ function resolveVariant(dict, codePoint, depth, seen) {
           spoof: kind === "spoof",
         };
       }
-      const deeper = resolveVariant(dict, target, depth + 1, seen);
+      const deeper = resolveVariant(dict, target, depth + 1, seen, mode);
       if (deeper) return { ...deeper, kind: deeper.kind || kind };
     }
   }
   return null;
 }
 
-function directVariants(dict, codePoint) {
+function directVariants(dict, codePoint, mode = "classical") {
   const record = unihanRecord(dict, codePoint);
   if (!record?.v) return [];
   const lines = [];
@@ -124,7 +129,7 @@ function directVariants(dict, codePoint) {
       const target = Number.parseInt(pair[1], 16);
       if (!Number.isFinite(target) || seen.has(target)) continue;
       seen.add(target);
-      const own = ownEnglish(dict, target);
+      const own = ownEnglish(dict, target, mode);
       const targetRecord = unihanRecord(dict, target);
       lines.push({
         relation: RELATION[kind] || "Variant",
@@ -139,13 +144,13 @@ function directVariants(dict, codePoint) {
   return lines;
 }
 
-function shortGloss(dict, part) {
+function shortGloss(dict, part, mode = "classical") {
   if (!part || part.length === 0) return "";
   if (part.startsWith("{")) return "unencoded component";
   const chars = Array.from(part);
   if (chars.length !== 1) return "";
   const codePoint = chars[0].codePointAt(0);
-  const own = ownEnglish(dict, codePoint);
+  const own = ownEnglish(dict, codePoint, mode);
   if (!own) return "";
   const piece = own.gloss.split(" / ")[0].split(";")[0].trim();
   return piece.length > 80 ? `${piece.slice(0, 77)}…` : piece;
@@ -167,27 +172,29 @@ function selectNote(dict, hovered, matched, nearby) {
   return null;
 }
 
-function findCompound(dict, chars, index) {
+function findCompound(dict, chars, index, mode = "classical") {
   const maxLen = Math.min(dict.maxLen || 1, chars.length);
+  let fallback = null;
   for (let len = maxLen; len >= 2; len--) {
     const startMin = Math.max(0, index - len + 1);
     const startMax = Math.min(index, chars.length - len);
     for (let start = startMin; start <= startMax; start++) {
       const key = chars.slice(start, start + len).join("");
-      if (edgedByParticle(key)) {
-        const raw = rawGlosses(dict, key);
-        if (!isClassicalGloss(raw)) continue;
-      }
-      const views = realViews(dict, key, { compounds: true });
+      const raw = rawGlosses(dict, key);
+      if (edgedByParticle(key) && !isClassicalGloss(raw)) continue;
+      if (mode !== "modern" && isModernOnlyGloss(raw) && !isClassicalGloss(raw)) continue;
+      const views = realViews(dict, key, { compounds: true, mode });
       if (!views.length) continue;
-      return {
+      const found = {
         text: key,
         pinyin: views.map((item) => item.pinyin).filter(Boolean).join("; "),
         gloss: views.map((item) => item.gloss).join(" · "),
       };
+      if (mode !== "modern" && isClassicalGloss(raw)) return found;
+      if (!fallback) fallback = found;
     }
   }
-  return null;
+  return fallback;
 }
 
 function rawGlosses(dict, key) {
@@ -195,10 +202,10 @@ function rawGlosses(dict, key) {
   return hits.map((index) => dict.entries[index]?.[1] || "").join(" / ");
 }
 
-function resolveXref(dict, key, depth, seen) {
+function resolveXref(dict, key, depth, seen, mode = "classical") {
   if (depth > 3 || seen.has(key)) return null;
   seen.add(key);
-  const direct = realViews(dict, key);
+  const direct = realViews(dict, key, { mode });
   if (direct.length) {
     return {
       gloss: direct.map((item) => item.gloss).join(" · "),
@@ -210,7 +217,7 @@ function resolveXref(dict, key, depth, seen) {
     for (const sense of splitSenses(dict.entries[index]?.[1] || "")) {
       const link = xrefTarget(sense);
       if (!link || seen.has(link.target)) continue;
-      const resolved = resolveXref(dict, link.target, depth + 1, seen);
+      const resolved = resolveXref(dict, link.target, depth + 1, seen, mode);
       if (!resolved?.gloss) continue;
       const note = link.kind === "variant" ? `variant of ${link.target}` : `see ${link.target}`;
       return { ...resolved, note: resolved.note || note };
@@ -223,7 +230,8 @@ function resolveXref(dict, key, depth, seen) {
  * Look up the code point at `index` inside `text`.
  * `nearby` is optional raw text used only for textual-variant notes.
  */
-export function lookup(dict, text, index = 0, nearby = "") {
+export function lookup(dict, text, index = 0, nearby = "", mode = "classical") {
+  mode = normalizeMode(mode);
   const chars = Array.from(text || "");
   if (!chars.length) {
     return emptyResult("Nothing under the pointer.");
@@ -234,16 +242,16 @@ export function lookup(dict, text, index = 0, nearby = "") {
   const matched = hovered;
   const single = String.fromCodePoint(codePoint);
   const record = unihanRecord(dict, codePoint);
-  let cedict = cedictOfChar(dict, hovered);
+  let cedict = cedictOfChar(dict, hovered, mode);
   let xrefNote = "";
   if (!cedict.length) {
-    const resolved = resolveXref(dict, hovered, 0, new Set());
+    const resolved = resolveXref(dict, hovered, 0, new Set(), mode);
     if (resolved?.gloss && resolved.note && !englishLeadProblem(resolved.gloss)) {
       cedict = [{ pinyin: resolved.pinyin, gloss: resolved.gloss, trad: "", simp: "" }];
       xrefNote = resolved.note;
     }
   }
-  const compound = findCompound(dict, chars, index);
+  const compound = findCompound(dict, chars, index, mode);
   const sources = [];
   let pinyin = "";
   let unihanDefinition = "";
@@ -267,24 +275,26 @@ export function lookup(dict, text, index = 0, nearby = "") {
     sources.push("Unihan reading");
     pinyin = pinyin || record.alt;
   }
-  if (record?.d && !cedict.length && !englishLeadProblem(record.d)) {
+  if (record?.d && !cedict.length && !englishLeadProblem(record.d, mode)) {
     unihanDefinition = record.d;
     sources.push("Unihan kDefinition");
   }
   if (!cedict.length && !unihanDefinition && record?.extra) otherReadings = record.extra;
   if (!cedict.length && !unihanDefinition) {
     const wiki = dict.wk?.[hexUpper(codePoint)] || "";
-    if (wiki && !englishLeadProblem(wiki)) {
-      wiktionary = wiki;
+    const wikiSenses = wiki ? sensesForMode(wiki, mode) : [];
+    const wikiGloss = wikiSenses.join(" / ");
+    if (wikiGloss && !englishLeadProblem(wikiGloss, mode)) {
+      wiktionary = wikiGloss;
       sources.push("English Wiktionary");
     }
   }
 
   const hasEnglish = Boolean(cedict.length || unihanDefinition || wiktionary);
-  let variants = directVariants(dict, codePoint);
+  let variants = directVariants(dict, codePoint, mode);
   let variantMeaning = null;
   if (!hasEnglish) {
-    const resolved = resolveVariant(dict, codePoint, 0, new Set());
+    const resolved = resolveVariant(dict, codePoint, 0, new Set(), mode);
     if (resolved && !resolved.spoof) {
       variantMeaning = resolved;
       const label = RELATION[resolved.kind] || "Variant";
@@ -309,8 +319,8 @@ export function lookup(dict, text, index = 0, nearby = "") {
         if (described && (described.parts.length > 1 || described.sequence !== single)) {
         ids = {
           approximate: described.approximate,
-          plain: plainLayout(described.tree, (part) => tinyGloss(dict, part)),
-          parts: described.parts.map((part) => ({ char: part, gloss: tinyGloss(dict, part) })),
+          plain: plainLayout(described.tree, (part) => tinyGloss(dict, part, mode)),
+          parts: described.parts.map((part) => ({ char: part, gloss: tinyGloss(dict, part, mode) })),
         };
         sources.push("BabelStone IDS");
       }
@@ -374,6 +384,7 @@ export function lookup(dict, text, index = 0, nearby = "") {
     note,
     tier,
     radical: radicalText,
+    mode,
   };
   result.visibleText = renderText(result);
   return repairLead(result);
@@ -381,13 +392,14 @@ export function lookup(dict, text, index = 0, nearby = "") {
 
 export function leadProblem(result) {
   if (!result || result.tier === "empty") return "empty";
+  const mode = normalizeMode(result.mode);
   let english = "";
   if (result.cedict?.length) english = result.cedict[0].gloss;
   else if (result.unihanDefinition) english = result.unihanDefinition;
   else if (result.wiktionary) english = result.wiktionary;
   else if (result.variantMeaning?.gloss) english = result.variantMeaning.gloss;
   else english = (result.translations || []).find((item) => item.en)?.en || "";
-  if (english) return englishLeadProblem(english);
+  if (english) return englishLeadProblem(english, mode);
   if ((result.translations || []).some((item) => item.zh)) return "";
   if (result.ids?.plain || result.fallbackNote) return "";
   return result.meta ? "metadata" : "empty";
@@ -395,12 +407,13 @@ export function leadProblem(result) {
 
 function repairLead(result) {
   if (!leadProblem(result)) return result;
-  result.cedict = (result.cedict || []).filter((item) => !englishLeadProblem(item.gloss));
-  if (englishLeadProblem(result.unihanDefinition)) result.unihanDefinition = "";
-  if (englishLeadProblem(result.wiktionary)) result.wiktionary = "";
-  if (result.variantMeaning && englishLeadProblem(result.variantMeaning.gloss)) result.variantMeaning = null;
+  const mode = normalizeMode(result.mode);
+  result.cedict = (result.cedict || []).filter((item) => !englishLeadProblem(item.gloss, mode));
+  if (englishLeadProblem(result.unihanDefinition, mode)) result.unihanDefinition = "";
+  if (englishLeadProblem(result.wiktionary, mode)) result.wiktionary = "";
+  if (result.variantMeaning && englishLeadProblem(result.variantMeaning.gloss, mode)) result.variantMeaning = null;
   result.translations = (result.translations || []).map((item) => (
-    item.en && englishLeadProblem(item.en) ? { ...item, en: "" } : item
+    item.en && englishLeadProblem(item.en, "modern") ? { ...item, en: "" } : item
   )).filter((item) => item.en || item.zh);
   if (!result.ids?.plain && !result.fallbackNote && !(result.translations || []).some((item) => item.zh)) {
     result.fallbackNote = "No dictionary definition or component breakdown is on record for this character.";
@@ -429,8 +442,8 @@ function translationEntries(dict, codePoint, hasEnglish) {
   });
 }
 
-function tinyGloss(dict, part) {
-  const full = shortGloss(dict, part);
+function tinyGloss(dict, part, mode = "classical") {
+  const full = shortGloss(dict, part, mode);
   if (!full) return "";
   const bit = full.replace(/"/g, "").split(/\(|,|;| in /)[0].trim();
   return bit.length > 24 ? `${bit.slice(0, 24)}…` : bit;
@@ -507,7 +520,7 @@ export function classify(result) {
 }
 
 /** Share of Unihan ideographs for which lookup shows a definition or a fallback. */
-export function coverage(dict) {
+export function coverage(dict, mode = "classical") {
   const buckets = {
     cedict: 0,
     unihan: 0,
@@ -524,7 +537,7 @@ export function coverage(dict) {
   const total = dict.ideographs.length;
   for (let i = 0; i < total; i++) {
     const codePoint = dict.ideographs[i];
-    const result = lookup(dict, String.fromCodePoint(codePoint), 0);
+    const result = lookup(dict, String.fromCodePoint(codePoint), 0, "", mode);
     const bucket = classify(result);
     buckets[bucket] = (buckets[bucket] || 0) + 1;
     if (result.cedict?.length) overlap.cedict++;

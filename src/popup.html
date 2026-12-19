@@ -11,29 +11,27 @@
       <p id="status" class="status">Hover dictionary is on</p>
       <button id="toggle" type="button" role="switch" aria-checked="true">Turn off</button>
     </div>
-    <label id="shortcut-label" for="recorder">Shortcut to turn Han Hover on or off</label>
-    <button id="recorder" type="button">Alt+Shift+H</button>
-    <p id="shortcut-message" class="message" role="status"></p>
-    <div id="confirm-row" class="confirm" hidden>
-      <button id="confirm-save" type="button">Use this shortcut</button>
-      <button id="confirm-cancel" type="button" class="quiet">Choose another</button>
+    <p class="label" id="mode-label">Chinese reading mode</p>
+    <div class="segment" role="radiogroup" aria-labelledby="mode-label">
+      <button id="mode-classical" type="button" role="radio" aria-checked="true">Classical</button>
+      <button id="mode-modern" type="button" role="radio" aria-checked="false">Modern</button>
     </div>
+    <p class="help">Classical is the default. It keeps older senses such as sun and day, and it leaves out modern slang. Modern shows the ordinary dictionary, including slang, and folds the classical dictionaries away.</p>
+    <label id="shortcut-label" for="recorder">Shortcut to turn Han Hover on or off</label>
+    <button id="recorder" class="recorder" type="button">Alt+Z</button>
+    <p id="shortcut-message" class="message" role="status"></p>
     <label class="check">
       <input id="close-on-leave" type="checkbox" />
       <span>Close the card when the pointer leaves the character</span>
     </label>
     <p class="help">Off: you can move onto the card and copy the text. On: the card closes as soon as the pointer leaves the character, and the text cannot be selected.</p>
     <label id="close-label" for="close-recorder">Shortcut to turn that option on or off</label>
-    <button id="close-recorder" type="button">Alt+Shift+J</button>
+    <button id="close-recorder" class="recorder" type="button">Alt+X</button>
     <p id="close-message" class="message" role="status"></p>
-    <div id="close-confirm" class="confirm" hidden>
-      <button id="close-use" type="button">Use this shortcut</button>
-      <button id="close-other" type="button" class="quiet">Choose another</button>
-    </div>
-    <p class="help">Click a shortcut button, then press the keys you want. Press Esc to keep the shortcut already saved. Press Backspace to remove it.</p>
+    <p class="help">Click a shortcut field, then press the keys you want. A valid combination is saved at once. Press Esc to keep the shortcut already saved. Press Backspace to remove it.</p>
     <p class="help">The check covers Chrome, Brave, Windows, and shortcuts websites often use. It cannot see shortcuts used by other extensions or other Windows programs.</p>
     <p id="command-note" class="help">
-      These shortcuts also work while the address bar is focused. In Brave, open brave://extensions/shortcuts to change those browser commands. Suggested keys: Alt+Shift+H turns Han Hover on or off, and Alt+Shift+J turns close-on-leave on or off.
+      These shortcuts also work while the address bar is focused. In Brave, open brave://extensions/shortcuts to change those browser commands. Suggested keys: Alt+Z turns Han Hover on or off, and Alt+X turns close-on-leave on or off.
     </p>
   </body>
   <script type="module" src="popup.js"></script>

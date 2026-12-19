@@ -5,6 +5,7 @@ import { lookup, prepare } from "./lib/lookup.js";
 import { cardAcceptsPointer, closeOnLeaveNotice, decideHover } from "./lib/hover-dismiss.js";
 import { collectNearby, collectWindow, hitTest, insideSkip, keepClearFor, writingModeOf, clientRect } from "./lib/hit.js";
 import { placePopup } from "./lib/place.js";
+import { DEFAULT_MODE, normalizeMode } from "./lib/mode.js";
 import { DEFAULT_CLOSE_SHORTCUT, DEFAULT_SHORTCUT, sameCombo } from "./lib/shortcut.js";
 
 if (!globalThis.__hanHoverInstalled) {
@@ -37,6 +38,7 @@ function install() {
   let closeShortcut = DEFAULT_CLOSE_SHORTCUT;
   let recordingUntil = 0;
   let closeOnLeave = false;
+  let mode = DEFAULT_MODE;
   let noticeTimer = 0;
 
   chrome.storage.sync.get({
@@ -45,12 +47,14 @@ function install() {
     closeShortcut: DEFAULT_CLOSE_SHORTCUT,
     recordingUntil: 0,
     closeOnLeave: false,
+    mode: DEFAULT_MODE,
   }, (stored) => {
     enabled = stored.enabled !== false;
     shortcut = stored.shortcut || null;
     closeShortcut = stored.closeShortcut || null;
     recordingUntil = stored.recordingUntil || 0;
     closeOnLeave = stored.closeOnLeave === true;
+    mode = normalizeMode(stored.mode);
     applyCardPointer();
     if (!enabled) hide();
   });
@@ -74,6 +78,10 @@ function install() {
     }
     if (changes.closeNoticeAt && Date.now() - changes.closeNoticeAt.newValue < 2000) {
       showCloseNotice(closeOnLeave);
+    }
+    if (changes.mode) {
+      mode = normalizeMode(changes.mode.newValue);
+      if (activeHit && host.style.display !== "none") showHit(activeHit);
     }
   });
 
@@ -179,7 +187,7 @@ function install() {
         if (!enabled || token !== lastKey) return;
         const windowText = collectWindow(hit, dict.maxLen || 8);
         const nearby = collectNearby(hit, 48);
-        const result = lookup(dict, windowText.text, windowText.index, nearby);
+        const result = lookup(dict, windowText.text, windowText.index, nearby, mode);
         renderResult(result, dict);
         positionCard(hit);
       })

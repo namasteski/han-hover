@@ -1,19 +1,19 @@
 {
   "manifest_version": 3,
   "name": "Han Hover",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Hover Chinese characters for pinyin and English, including rare classical characters. Works offline.",
   "permissions": ["storage"],
   "commands": {
     "toggle-enabled": {
       "suggested_key": {
-        "default": "Alt+Shift+H"
+        "default": "Alt+Z"
       },
       "description": "Turn Han Hover on or off"
     },
     "toggle-close-on-leave": {
       "suggested_key": {
-        "default": "Alt+Shift+J"
+        "default": "Alt+X"
       },
       "description": "Turn close-on-leave on or off"
     }

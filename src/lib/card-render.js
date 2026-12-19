@@ -4,6 +4,8 @@ export function renderCard(card, result, dict) {
   head.append(el("span", "word", result.hovered || result.matched || ""));
   if (result.pinyin) head.append(el("span", "py", result.pinyin));
   nodes.push(head);
+  if (result.mode === "modern") nodes.push(el("p", "mode", "Modern Chinese"));
+  else if (result.mode === "classical") nodes.push(el("p", "mode", "Classical Chinese"));
   if (result.xrefNote) nodes.push(el("p", "alt", result.xrefNote));
   if (result.alternateForm) nodes.push(el("p", "alt", result.alternateForm));
   if (result.compound?.text && result.compound.gloss) {
@@ -51,6 +53,7 @@ export function renderCard(card, result, dict) {
     nodes.push(el("p", "alt", `${item.relation}: ${item.char}${py}${def}`));
   }
 
+  const translationNodes = [];
   for (const item of result.translations || []) {
     const block = el("div", "unihan");
     if (item.en) {
@@ -64,7 +67,15 @@ export function renderCard(card, result, dict) {
       block.append(el("div", "def", item.zh));
       if (item.partial) block.append(el("p", "alt", item.partial));
     }
-    nodes.push(block);
+    translationNodes.push(block);
+  }
+  if (result.mode === "modern" && translationNodes.length) {
+    const wrap = el("details", "classical");
+    wrap.append(el("summary", "", "Classical dictionaries"));
+    wrap.append(...translationNodes);
+    nodes.push(wrap);
+  } else {
+    nodes.push(...translationNodes);
   }
 
   if (result.ids?.plain) {

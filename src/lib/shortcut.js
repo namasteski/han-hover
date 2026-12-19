@@ -16,14 +16,32 @@ export const CLOSE_COMMAND = "toggle-close-on-leave";
 export const DEFAULT_SHORTCUT = Object.freeze({
   ctrl: false,
   alt: true,
+  shift: false,
+  meta: false,
+  code: "KeyZ",
+  key: "z",
+});
+
+// Free of browser, Windows, and common website shortcuts, and different from Alt+Z.
+export const DEFAULT_CLOSE_SHORTCUT = Object.freeze({
+  ctrl: false,
+  alt: true,
+  shift: false,
+  meta: false,
+  code: "KeyX",
+  key: "x",
+});
+
+export const OLD_DEFAULT_SHORTCUT = Object.freeze({
+  ctrl: false,
+  alt: true,
   shift: true,
   meta: false,
   code: "KeyH",
   key: "h",
 });
 
-// Free of browser, Windows, and common website shortcuts, and different from Alt+Shift+H.
-export const DEFAULT_CLOSE_SHORTCUT = Object.freeze({
+export const OLD_DEFAULT_CLOSE_SHORTCUT = Object.freeze({
   ctrl: false,
   alt: true,
   shift: true,
@@ -215,6 +233,19 @@ export function comboId(combo) {
   return mods.length ? `${mods.join("+")}+${token}` : token;
 }
 
+export function sameShortcut(a, b) {
+  if (!a?.code || !b?.code) return false;
+  return comboId(a) === comboId(b);
+}
+
+/** Replace the old Alt+Shift+H / Alt+Shift+J defaults. Leave a custom shortcut alone. */
+export function migrateShortcut(saved, oldDefault, newDefault) {
+  if (saved == null) return saved;
+  if (!saved?.code) return saved;
+  if (sameShortcut(saved, oldDefault)) return { ...newDefault };
+  return saved;
+}
+
 export function sameCombo(saved, event) {
   if (!saved || !saved.code) return false;
   return !!saved.ctrl === !!event.ctrlKey
@@ -334,9 +365,7 @@ export function validateShortcut(combo, { commands = [], purpose = "toggle", oth
     return {
       status: "warn",
       display,
-      message: `Websites often use ${display} (${warning.reason}). If you pick it, Han Hover will take it over on every page.`,
-      useLabel: `Use ${display}`,
-      chooseLabel: "Choose another",
+      message: `${display} is saved. Websites often use ${display} (${warning.reason}), so Han Hover will take it over on every page.`,
     };
   }
   return {

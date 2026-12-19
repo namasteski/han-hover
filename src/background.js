@@ -1,4 +1,13 @@
-import { CLOSE_COMMAND, DEFAULT_CLOSE_SHORTCUT, DEFAULT_SHORTCUT, TOGGLE_COMMAND } from "./lib/shortcut.js";
+import { DEFAULT_MODE, normalizeMode } from "./lib/mode.js";
+import {
+  CLOSE_COMMAND,
+  DEFAULT_CLOSE_SHORTCUT,
+  DEFAULT_SHORTCUT,
+  OLD_DEFAULT_CLOSE_SHORTCUT,
+  OLD_DEFAULT_SHORTCUT,
+  TOGGLE_COMMAND,
+  migrateShortcut,
+} from "./lib/shortcut.js";
 import { nextCloseOnLeave } from "./lib/hover-dismiss.js";
 import { createToggleGate, nextEnabled } from "./lib/toggle.js";
 
@@ -25,9 +34,20 @@ function ensureSettings() {
       }
       if (!Object.prototype.hasOwnProperty.call(sync, "shortcut")) {
         patch.shortcut = DEFAULT_SHORTCUT;
+      } else {
+        const migrated = migrateShortcut(sync.shortcut, OLD_DEFAULT_SHORTCUT, DEFAULT_SHORTCUT);
+        if (migrated !== sync.shortcut) patch.shortcut = migrated;
       }
       if (!Object.prototype.hasOwnProperty.call(sync, "closeShortcut")) {
         patch.closeShortcut = DEFAULT_CLOSE_SHORTCUT;
+      } else {
+        const migrated = migrateShortcut(sync.closeShortcut, OLD_DEFAULT_CLOSE_SHORTCUT, DEFAULT_CLOSE_SHORTCUT);
+        if (migrated !== sync.closeShortcut) patch.closeShortcut = migrated;
+      }
+      if (!Object.prototype.hasOwnProperty.call(sync, "mode")) {
+        patch.mode = DEFAULT_MODE;
+      } else if (normalizeMode(sync.mode) !== sync.mode) {
+        patch.mode = normalizeMode(sync.mode);
       }
       const enabled = Object.prototype.hasOwnProperty.call(patch, "enabled") ? patch.enabled : sync.enabled;
       if (Object.keys(patch).length) chrome.storage.sync.set(patch);

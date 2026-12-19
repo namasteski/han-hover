@@ -50,6 +50,35 @@ export function realSenses(gloss) {
   return splitSenses(gloss).filter((sense) => classifySense(sense) === "real");
 }
 
+const MODERN_TAG_RE = /\((?:[^)]*\b(?:vulgar|slang|colloquial|Internet|neologism|Taiwan|dialect|informal|offensive|derogatory)\b|[^)]*\bcoll\.)[^)]*\)/i
+const MODERN_WORD_RE = /\b(computer|internet|website|software|smartphone|e-mail|email|blog|online game|video game|app store|QR code|Wi-?Fi)\b/i;
+
+/** Modern slang, vulgar, dialect, Internet, or tech senses marked in the dictionary. */
+export function isModernSense(sense) {
+  const raw = String(sense || "");
+  if (MODERN_TAG_RE.test(raw)) return true;
+  if (MODERN_WORD_RE.test(raw)) return true;
+  if (/\b(abbr\. for|abbreviation for|short for)\b/i.test(raw) && /\b(Japan|Sunday|Spain)\b/.test(raw)) return true;
+  return false;
+}
+
+export function sensesForMode(gloss, mode = "classical") {
+  const real = realSenses(gloss);
+  if (mode === "modern") return real;
+  const kept = real.filter((sense) => !isModernSense(sense));
+  return kept.length ? kept : real;
+}
+
+export function isModernOnlyGloss(gloss) {
+  const real = realSenses(gloss);
+  if (!real.length) return false;
+  return real.every((sense) => isModernSense(sense));
+}
+
+export function classicalLeadHasModernLeak(text) {
+  return splitSenses(text).some((sense) => isModernSense(sense));
+}
+
 export function pinyinIsName(pinyin) {
   return /^[A-Z]/.test(String(pinyin || "").trim());
 }
@@ -65,12 +94,16 @@ export function isClassicalGloss(gloss) {
 }
 
 /** Why a displayed English lead is not a real meaning, or "" if it is fine. */
-export function englishLeadProblem(text) {
+export function englishLeadProblem(text, mode = "classical") {
   const senses = splitSenses(text);
   if (!senses.length) return "empty";
   const kind = classifySense(senses[0]);
   if (kind === "xref") return "xref";
   if (kind === "proper") return "proper";
   if (kind === "empty") return "empty";
+  if (mode !== "modern" && classicalLeadHasModernLeak(text) && sensesForMode(text, "classical").join(" / ") !== splitSenses(text).join(" / ")) {
+    const classical = sensesForMode(text, "classical");
+    if (classical.length && classical.some((sense) => !isModernSense(sense))) return "modern";
+  }
   return "";
 }

@@ -18,7 +18,7 @@ EXTRA = CACHE / "extra-glosses.json"
 CEDICT = CACHE / "cedict.txt.gz"
 UNIHAN = CACHE / "unihan" / "Unihan_Readings.txt"
 OUT = CACHE / "translations.json"
-VERSION = 13
+VERSION = 16
 
 HAN = re.compile(r"[\u3400-\u9fff\U00020000-\U0003ffff]")
 FANGIE = re.compile(r"([\u3400-\u9fff\U00020000-\U0002ffff]{2})切")
@@ -87,6 +87,9 @@ def bad_sense(chunk):
         or low in {"germany", "france", "japan", "america", "german"}
         or low.startswith("german ")
         or "taiwan pr" in low
+        or "vulgar" in low
+        or low.startswith("to fuck")
+        or "classifier" in low
     )
 
 
@@ -103,12 +106,39 @@ def shorten(gloss, limit=3):
     return pieces[:limit]
 
 
+IMAGE_SENSE = re.compile(
+    r"\b(emblem|image|figure|symbol|resemblance|resemble)\b",
+    re.I,
+)
+IMAGE_FALLBACK = re.compile(
+    r"\b(appearance|shape|phenomenon|portrait|picture)\b",
+    re.I,
+)
+
+# Shuowen and Kangxi use these characters as definientia. Prefer the
+# classical sense already present in Wiktionary, Unihan, or CC-CEDICT.
+CLASSICAL_PREFERENCE = {
+    "實": re.compile(r"\b(full|solid|substantial|fulfilled|fill)\b", re.I),
+    "实": re.compile(r"\b(full|solid|substantial|fulfilled|fill)\b", re.I),
+}
+
+
+def classical_preference(word, senses):
+    pattern = CLASSICAL_PREFERENCE.get(word)
+    if not pattern:
+        return []
+    preferred = [sense for sense in senses if pattern.search(sense)]
+    return preferred
+
+
 class Lexicon:
-    def __init__(self, cedict, mandarin, defs, wiktionary):
+    def __init__(self, cedict, mandarin, defs, wiktionary, wiktionary_all=None):
         self.cedict = cedict
         self.mandarin = mandarin
         self.defs = defs
         self.wiktionary = wiktionary
+        self.wiktionary_all = wiktionary_all or {}
+        self.classical = False
 
     def reading(self, char):
         return self.mandarin.get(char, "")
@@ -118,9 +148,19 @@ class Lexicon:
         rows.sort(key=lambda row: (row[0][:1].isupper(), "surname" in row[1].lower()))
         return rows
 
+    def wiki_text(self, word, full=False):
+        if len(word) != 1:
+            return ""
+        key = f"{ord(word):04X}"
+        if full:
+            return self.wiktionary_all.get(key) or self.wiktionary.get(key) or ""
+        return self.wiktionary.get(key) or ""
+
     def senses(self, word):
         if not word:
             return []
+        if self.classical:
+            return self.classical_senses(word)
         found = []
         ranked = self.ranked(word)
         if ranked:
@@ -129,9 +169,46 @@ class Lexicon:
             definition = self.defs.get(word)
             if definition:
                 found.extend(shorten(definition.replace(",", ";")))
-            wiki = self.wiktionary.get(f"{ord(word):04X}")
+            wiki = self.wiki_text(word)
             if wiki:
                 found.extend(shorten(wiki))
+        return self._dedupe(found, 4)
+
+    def classical_senses(self, word):
+        # Keep the ordinary dictionary order, then prefer a classical sense
+        # that the dictionaries already record when the first modern gloss
+        # would misread a Shuowen or Kangxi definiens.
+        found = []
+        ranked = self.ranked(word)
+        if ranked:
+            found.extend(shorten(ranked[0][1], limit=4))
+        if len(word) == 1:
+            definition = self.defs.get(word)
+            if definition:
+                found.extend(shorten(definition.replace(",", ";")))
+            wiki = self.wiki_text(word, full=True)
+            if wiki:
+                found.extend(shorten(wiki, limit=8))
+        ordered = self._dedupe(found, 8)
+        preferred = classical_preference(word, ordered)
+        return (preferred or ordered)[:4]
+
+    def image_phrase(self, word="象"):
+        pool = shorten(self.wiki_text(word, full=True), limit=12) + self.classical_senses(word)
+        pieces = []
+        for pattern in (IMAGE_SENSE, IMAGE_FALLBACK):
+            for item in pool:
+                if pattern.search(item) and item not in pieces:
+                    pieces.append(item.split(";")[0].strip())
+                if len(pieces) >= 2:
+                    break
+            if pieces:
+                break
+        if not pieces:
+            return ""
+        return pieces[0] if len(pieces) == 1 else f"{pieces[0]} or {pieces[1]}"
+
+    def _dedupe(self, found, limit):
         deduped = []
         seen = set()
         for item in found:
@@ -140,7 +217,7 @@ class Lexicon:
                 continue
             seen.add(key)
             deduped.append(item)
-        return deduped[:4]
+        return deduped[:limit]
 
     def short_phrase(self, word):
         pieces = self.senses(word)[:2]
@@ -234,6 +311,22 @@ def translate_predicate(body, lexicon):
         if place and han_count(place) == 0:
             place = re.sub(r"^(the|a|an)\s+", "", place, flags=re.I).split(",")[0].strip()
             return f"people of the {place}"
+    emblem = re.fullmatch(r"([\u3400-\u9fff]{1,2})象", body)
+    if emblem and body != "象形":
+        of = lexicon.short_phrase(emblem.group(1))
+        image = lexicon.image_phrase("象")
+        if of and image and han_count(of) == 0 and han_count(image) == 0:
+            of = re.sub(r"^(the|a|an)\s+", "", of, flags=re.I).split(",")[0].strip()
+            return f"{image} of the {of}"
+    if body.startswith("象") and len(body) > 1 and body not in {"象形", "象也"}:
+        rest = translate_predicate(body[1:], lexicon)
+        resemble = ""
+        for sense in lexicon.classical_senses("象") + shorten(lexicon.wiki_text("象", full=True), limit=12):
+            if re.search(r"\bresembl", sense, re.I):
+                resemble = "resembles"
+                break
+        if rest and resemble and han_count(rest) == 0:
+            return f"{resemble} {rest}"
     if body.startswith("所") and len(body) >= 3:
         verb_text = lexicon.short_verb(body[1])
         noun_text = lexicon.first_kind(body[-1], False)
@@ -257,6 +350,7 @@ def translate_predicate(body, lexicon):
 
 
 def shuowen_english(text, lexicon):
+    lexicon.classical = True
     meanings = []
     notes = []
     for raw in re.split(r"[。；]", text):
@@ -312,6 +406,7 @@ def shuowen_english(text, lexicon):
 
 
 def kangxi_english(text, lexicon, char):
+    lexicon.classical = True
     ancient = ANCIENT.search(text)
     work = ANCIENT.sub("", text)
     meanings = []
@@ -381,6 +476,7 @@ def kangxi_english(text, lexicon, char):
 
 
 def wiktionary_zh_english(text, lexicon):
+    lexicon.classical = False
     chunks = []
     for part in text.split(" / "):
         part = part.strip()
@@ -528,7 +624,7 @@ def main():
     extra = json.loads(EXTRA.read_text(encoding="utf-8"))
     cedict = load_cedict()
     mandarin, defs = load_mandarin_and_defs()
-    lexicon = Lexicon(cedict, mandarin, defs, extra.get("wk", {}))
+    lexicon = Lexicon(cedict, mandarin, defs, extra.get("wk", {}), extra.get("wk_all", {}))
     cache = {}
     if OUT.exists():
         try:
@@ -538,7 +634,7 @@ def main():
     translated = translate_all(extra, lexicon, cache)
     OUT.write_text(json.dumps(translated, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print("wrote", OUT, "bytes", OUT.stat().st_size)
-    sample_keys = ["636A", "9053", "5FB7", "7384", "7121", "70BA", "640F", "5937", "5E0C", "5FAE", "4E00", "8996", "807D"]
+    sample_keys = ["636A", "9053", "5FB7", "7384", "7121", "70BA", "640F", "5937", "5E0C", "5FAE", "4E00", "8996", "807D", "65E5", "5BE6", "8C61"]
     for key in sample_keys:
         char = chr(int(key, 16))
         print(f"\n== {char} {key}")
