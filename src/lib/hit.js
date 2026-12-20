@@ -20,10 +20,19 @@ export function insideSkip(node) {
   return false;
 }
 
+function viewOf(node) {
+  return node?.ownerDocument?.defaultView || globalThis;
+}
+
+function styleOf(element) {
+  const view = viewOf(element);
+  return view.getComputedStyle ? view.getComputedStyle(element) : getComputedStyle(element);
+}
+
 function isBlockElement(element) {
   if (!element || element.nodeType !== 1) return false;
   if (element.tagName === "BR" || element.tagName === "HR") return true;
-  const display = getComputedStyle(element).display || "";
+  const display = styleOf(element).display || "";
   if (
     !display ||
     display === "inline" ||
@@ -37,11 +46,11 @@ function isBlockElement(element) {
   return true;
 }
 
-export function hitTest(x, y) {
-  const host = document.getElementById("han-hover-root");
-  const stack = document.elementsFromPoint(x, y);
+export function hitTest(x, y, doc = document) {
+  const host = doc.getElementById("han-hover-root");
+  const stack = doc.elementsFromPoint(x, y);
   if (host && stack.includes(host)) return null;
-  const range = document.caretRangeFromPoint?.(x, y);
+  const range = doc.caretRangeFromPoint?.(x, y);
   if (!range) return null;
   if (range.startContainer.nodeType === 3) {
     return chooseCodePoint(range.startContainer, range.startOffset, x, y);
@@ -115,7 +124,8 @@ function isLow(code) {
 
 export function clientRect(node, start, end) {
   try {
-    const range = document.createRange();
+    const doc = node?.ownerDocument || document;
+    const range = doc.createRange();
     range.setStart(node, start);
     range.setEnd(node, end);
     const rect = range.getBoundingClientRect();
@@ -129,7 +139,7 @@ export function clientRect(node, start, end) {
 export function writingModeOf(node) {
   const element = node?.parentElement;
   if (!element) return "horizontal-tb";
-  return getComputedStyle(element).writingMode || "horizontal-tb";
+  return styleOf(element).writingMode || "horizontal-tb";
 }
 
 export function keepClearFor(hit) {
@@ -254,7 +264,7 @@ function gatherRaw(node, unitPos, dir, limit, out) {
 
 function adjacentText(start, dir) {
   let node = start;
-  const root = document.documentElement;
+  const root = (start.ownerDocument || document).documentElement;
   while (node && node !== root) {
     let sibling = dir > 0 ? node.nextSibling : node.previousSibling;
     while (sibling) {

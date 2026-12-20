@@ -14,6 +14,7 @@ import {
 } from "../../src/lib/hit.js";
 import { placePopup } from "../../src/lib/place.js";
 import { DEFAULT_MODE, modeLabel, nextMode, normalizeMode } from "../../src/lib/mode.js";
+import { collectOpenWindows, createWindowRegistry } from "./windows.js";
 
 const DEFAULT_SETTINGS = {
   enabled: true,
@@ -24,8 +25,8 @@ const DEFAULT_SETTINGS = {
 export default class HanHoverPlugin extends Plugin {
   settings = { ...DEFAULT_SETTINGS };
   statusEl = null;
-  host = null;
-  card = null;
+  windows = createWindowRegistry();
+  active = null;
   worker = null;
   ready = null;
   about = {};
@@ -35,13 +36,6 @@ export default class HanHoverPlugin extends Plugin {
   enabled = true;
   closeOnLeave = false;
   mode = DEFAULT_MODE;
-  pinned = false;
-  hideTimer = 0;
-  lastKey = "";
-  pendingFrame = 0;
-  repositionFrame = 0;
-  activeHit = null;
-  point = { x: 0, y: 0 };
   loading = false;
   dictReady = false;
   noticeTimer = 0;
@@ -51,7 +45,6 @@ export default class HanHoverPlugin extends Plugin {
     this.enabled = this.settings.enabled !== false;
     this.closeOnLeave = this.settings.closeOnLeave === true;
     this.mode = normalizeMode(this.settings.mode);
-    this.mountCard();
     this.statusEl = this.addStatusBarItem();
     this.statusEl.addClass("han-hover-status");
     this.statusEl.setAttr("aria-label", "Turn Han Hover on or off");
@@ -77,25 +70,111 @@ export default class HanHoverPlugin extends Plugin {
     });
     this.addSettingTab(new HanHoverSettingTab(this.app, this));
 
-    this.registerDomEvent(window, "mousemove", (event) => {
-      this.point = { x: event.clientX, y: event.clientY };
-      if (this.pendingFrame) return;
-      this.pendingFrame = window.requestAnimationFrame(() => {
-        this.pendingFrame = 0;
-        this.onMove(this.point.x, this.point.y);
-      });
-    }, { capture: true });
-    this.registerDomEvent(document, "scroll", () => this.reposition(), { capture: true });
-    this.registerDomEvent(window, "resize", () => this.reposition());
-    this.registerDomEvent(document, "keydown", (event) => {
-      if (event.key === "Escape") this.hide();
-    }, { capture: true });
+    this.registerEvent(this.app.workspace.on("window-open", (_workspaceWindow, win) => {
+      this.attachWindow(win);
+    }));
+    this.registerEvent(this.app.workspace.on("window-close", (_workspaceWindow, win) => {
+      this.detachWindow(win);
+    }));
+    this.app.workspace.onLayoutReady(() => this.attachOpenWindows());
+    this.attachOpenWindows();
   }
 
   onunload() {
     this.worker?.terminate();
-    this.host?.remove();
-    document.getElementById("han-hover-notice")?.remove();
+    this.windows.clear();
+    this.active = null;
+  }
+
+  attachOpenWindows() {
+    for (const win of collectOpenWindows(this.app.workspace, window)) this.attachWindow(win);
+  }
+
+  attachWindow(win) {
+    if (!win || this.windows.get(win)) return this.windows.get(win);
+    const doc = win.document;
+    if (!doc?.body) {
+      const retry = () => this.attachWindow(win);
+      win.addEventListener("DOMContentLoaded", retry, { once: true });
+      return null;
+    }
+    const session = this.createSession(win, doc);
+    this.windows.attach(win, session);
+    return session;
+  }
+
+  detachWindow(win) {
+    const session = this.windows.detach(win);
+    if (this.active === session) this.active = null;
+  }
+
+  createSession(win, doc) {
+    const host = doc.createElement("div");
+    host.id = "han-hover-root";
+    host.style.cssText = "position:fixed;z-index:2147483647;left:0;top:0;display:none;pointer-events:none;margin:0;padding:0;";
+    const shadow = host.attachShadow({ mode: "open" });
+    const style = doc.createElement("style");
+    style.textContent = cardCSS;
+    const card = doc.createElement("div");
+    card.className = "card";
+    shadow.append(style, card);
+    doc.body.append(host);
+
+    const session = {
+      win,
+      doc,
+      host,
+      card,
+      pinned: false,
+      hideTimer: 0,
+      lastKey: "",
+      pendingFrame: 0,
+      repositionFrame: 0,
+      activeHit: null,
+      point: { x: 0, y: 0 },
+      destroy: () => {
+        win.clearTimeout(session.hideTimer);
+        if (session.pendingFrame) win.cancelAnimationFrame(session.pendingFrame);
+        if (session.repositionFrame) win.cancelAnimationFrame(session.repositionFrame);
+        for (const stop of session.cleanups) stop();
+        host.remove();
+        doc.getElementById("han-hover-notice")?.remove();
+      },
+      cleanups: [],
+    };
+
+    const listen = (target, type, handler, options) => {
+      target.addEventListener(type, handler, options);
+      session.cleanups.push(() => target.removeEventListener(type, handler, options));
+    };
+
+    card.addEventListener("mouseenter", () => {
+      if (this.closeOnLeave) return;
+      session.pinned = true;
+      win.clearTimeout(session.hideTimer);
+    });
+    card.addEventListener("mouseleave", () => {
+      session.pinned = false;
+      if (this.closeOnLeave) this.hideSession(session);
+      else this.scheduleHide(session);
+    });
+
+    listen(win, "mousemove", (event) => {
+      session.point = { x: event.clientX, y: event.clientY };
+      if (session.pendingFrame) return;
+      session.pendingFrame = win.requestAnimationFrame(() => {
+        session.pendingFrame = 0;
+        this.onMove(session, session.point.x, session.point.y);
+      });
+    }, { capture: true });
+    listen(doc, "scroll", () => this.reposition(session), { capture: true });
+    listen(win, "resize", () => this.reposition(session));
+    listen(doc, "keydown", (event) => {
+      if (event.key === "Escape") this.hideSession(session);
+    }, { capture: true });
+
+    this.applyCardPointer(session);
+    return session;
   }
 
   async loadSettings() {
@@ -108,11 +187,11 @@ export default class HanHoverPlugin extends Plugin {
     this.enabled = this.settings.enabled !== false;
     this.closeOnLeave = this.settings.closeOnLeave === true;
     this.mode = normalizeMode(this.settings.mode);
-    this.applyCardPointer();
+    for (const session of this.windows.all()) this.applyCardPointer(session);
     this.paintStatus();
-    if (!this.enabled) this.hide();
-    else if (previousMode !== this.mode && this.activeHit && this.host?.style.display !== "none") {
-      this.showHit(this.activeHit);
+    if (!this.enabled) this.hideAll();
+    else if (previousMode !== this.mode && this.active?.activeHit && this.active.host.style.display !== "none") {
+      this.showHit(this.active, this.active.activeHit);
     }
   }
 
@@ -124,19 +203,21 @@ export default class HanHoverPlugin extends Plugin {
   async toggleCloseOnLeave() {
     this.settings.closeOnLeave = this.settings.closeOnLeave !== true;
     await this.saveSettings();
-    if (this.closeOnLeave) {
-      this.pinned = false;
-      window.clearTimeout(this.hideTimer);
-      this.onMove(this.point.x, this.point.y);
+    const session = this.active || this.windows.get(window);
+    if (this.closeOnLeave && session) {
+      session.pinned = false;
+      session.win.clearTimeout(session.hideTimer);
+      this.onMove(session, session.point.x, session.point.y);
     }
-    this.showCloseNotice(this.closeOnLeave);
+    this.showNotice(closeOnLeaveNotice(this.closeOnLeave), session);
   }
 
   async toggleMode() {
     this.settings.mode = nextMode(this.settings.mode);
     await this.saveSettings();
-    this.showModeNotice(this.mode);
-    if (this.activeHit && this.host.style.display !== "none") this.showHit(this.activeHit);
+    const session = this.active || this.windows.get(window);
+    this.showNotice(modeLabel(this.mode), session);
+    if (session?.activeHit && session.host.style.display !== "none") this.showHit(session, session.activeHit);
   }
 
   paintStatus() {
@@ -146,66 +227,28 @@ export default class HanHoverPlugin extends Plugin {
     this.statusEl.setText(on ? `Han Hover: ON · ${mode}` : "Han Hover: OFF");
   }
 
-  mountCard() {
-    const host = document.createElement("div");
-    host.id = "han-hover-root";
-    host.style.cssText = "position:fixed;z-index:2147483647;left:0;top:0;display:none;pointer-events:none;margin:0;padding:0;";
-    const shadow = host.attachShadow({ mode: "open" });
-    const style = document.createElement("style");
-    style.textContent = cardCSS;
-    const card = document.createElement("div");
-    card.className = "card";
-    shadow.append(style, card);
-    document.body.append(host);
-    card.addEventListener("mouseenter", () => {
-      if (this.closeOnLeave) return;
-      this.pinned = true;
-      window.clearTimeout(this.hideTimer);
-    });
-    card.addEventListener("mouseleave", () => {
-      this.pinned = false;
-      if (this.closeOnLeave) this.hide();
-      else this.scheduleHide();
-    });
-    this.host = host;
-    this.card = card;
-    this.applyCardPointer();
-  }
-
-  applyCardPointer() {
+  applyCardPointer(session) {
+    if (!session?.card) return;
     const accept = cardAcceptsPointer(this.closeOnLeave);
-    this.card.style.pointerEvents = accept ? "auto" : "none";
-    this.card.style.userSelect = accept ? "text" : "none";
+    session.card.style.pointerEvents = accept ? "auto" : "none";
+    session.card.style.userSelect = accept ? "text" : "none";
   }
 
-  showCloseNotice(on) {
-    let note = document.getElementById("han-hover-notice");
+  showNotice(text, session) {
+    const target = session || this.active || this.windows.get(window);
+    if (!target) return;
+    const { doc, win } = target;
+    let note = doc.getElementById("han-hover-notice");
     if (!note) {
-      note = document.createElement("div");
+      note = doc.createElement("div");
       note.id = "han-hover-notice";
       note.style.cssText = "position:fixed;z-index:2147483647;left:50%;bottom:24px;transform:translateX(-50%);pointer-events:none;margin:0;padding:8px 12px;border-radius:8px;background:#1c1915;color:#fffdf8;font:14px/1.3 'Segoe UI',sans-serif;";
-      document.body.append(note);
+      doc.body.append(note);
     }
-    note.textContent = closeOnLeaveNotice(on);
+    note.textContent = text;
     note.style.display = "block";
-    window.clearTimeout(this.noticeTimer);
-    this.noticeTimer = window.setTimeout(() => {
-      note.style.display = "none";
-    }, 1600);
-  }
-
-  showModeNotice(mode) {
-    let note = document.getElementById("han-hover-notice");
-    if (!note) {
-      note = document.createElement("div");
-      note.id = "han-hover-notice";
-      note.style.cssText = "position:fixed;z-index:2147483647;left:50%;bottom:24px;transform:translateX(-50%);pointer-events:none;margin:0;padding:8px 12px;border-radius:8px;background:#1c1915;color:#fffdf8;font:14px/1.3 'Segoe UI',sans-serif;";
-      document.body.append(note);
-    }
-    note.textContent = modeLabel(mode);
-    note.style.display = "block";
-    window.clearTimeout(this.noticeTimer);
-    this.noticeTimer = window.setTimeout(() => {
+    win.clearTimeout(this.noticeTimer);
+    this.noticeTimer = win.setTimeout(() => {
       note.style.display = "none";
     }, 1600);
   }
@@ -215,140 +258,147 @@ export default class HanHoverPlugin extends Plugin {
     return !!element?.closest?.(".markdown-reading-view, .markdown-preview-view, .cm-editor, .cm-content, .hover-popover, .popover");
   }
 
-  onMove(x, y) {
+  onMove(session, x, y) {
     if (!this.enabled) return;
-    const under = document.elementFromPoint(x, y);
+    this.active = session;
+    const under = session.doc.elementFromPoint(x, y);
     if (under && !this.inReadingSurface(under) && !under.closest?.("#han-hover-root")) {
-      const visibleKey = this.host.style.display === "none" ? "" : this.lastKey;
+      const visibleKey = session.host.style.display === "none" ? "" : session.lastKey;
       const decision = decideHover({
         closeOnLeave: this.closeOnLeave,
-        pinned: this.pinned && !this.closeOnLeave,
+        pinned: session.pinned && !this.closeOnLeave,
         visibleKey,
         hitKey: "",
       });
       if (decision.type === "hide") {
-        if (decision.immediate) this.hide();
-        else this.scheduleHide();
+        if (decision.immediate) this.hideSession(session);
+        else this.scheduleHide(session);
       }
       return;
     }
-    const hit = hitTest(x, y);
+    const hit = hitTest(x, y, session.doc);
     const valid = hit && this.inReadingSurface(hit.node) && isCJKIdeograph(hit.cp) && !insideSkip(hit.node);
     const hitKey = valid ? `${hit.start}:${hit.end}:${hit.cp}:${hit.node.textContent?.length || 0}` : "";
-    const visibleKey = this.host.style.display === "none" ? "" : this.lastKey;
+    const visibleKey = session.host.style.display === "none" ? "" : session.lastKey;
     const decision = decideHover({
       closeOnLeave: this.closeOnLeave,
-      pinned: this.pinned && !this.closeOnLeave,
+      pinned: session.pinned && !this.closeOnLeave,
       visibleKey,
       hitKey,
     });
     if (decision.type === "stay" || decision.type === "keep") {
-      if (decision.type === "keep") window.clearTimeout(this.hideTimer);
+      if (decision.type === "keep") session.win.clearTimeout(session.hideTimer);
       return;
     }
     if (decision.type === "hide") {
-      if (decision.immediate) this.hide();
-      else this.scheduleHide();
+      if (decision.immediate) this.hideSession(session);
+      else this.scheduleHide(session);
       return;
     }
-    window.clearTimeout(this.hideTimer);
-    this.lastKey = hitKey;
-    this.showHit(hit);
+    session.win.clearTimeout(session.hideTimer);
+    session.lastKey = hitKey;
+    this.showHit(session, hit);
   }
 
-  showHit(hit) {
-    this.activeHit = hit;
+  showHit(session, hit) {
+    session.activeHit = hit;
+    this.active = session;
     this.ensureDictionary();
-    const token = this.lastKey;
+    const token = session.lastKey;
     if (!this.dictReady) {
-      this.renderLoading();
-      this.positionCard(hit);
+      this.renderLoading(session);
+      this.positionCard(session, hit);
     }
     const pending = this.ready;
     if (!pending) return;
     pending.then(() => {
-      if (!this.enabled || token !== this.lastKey) return null;
+      if (!this.enabled || token !== session.lastKey) return null;
       const windowText = collectWindow(hit, this.maxLen);
       const nearby = collectNearby(hit, 48);
       return this.lookup(windowText.text, windowText.index, nearby);
     }).then((result) => {
-      if (!result || !this.enabled || token !== this.lastKey) return;
-      renderCard(this.card, result, { about: this.about });
-      this.positionCard(hit);
+      if (!result || !this.enabled || token !== session.lastKey) return;
+      renderCard(session.card, result, { about: this.about });
+      this.positionCard(session, hit);
     }).catch(() => {
-      if (token !== this.lastKey) return;
-      this.card.replaceChildren(paragraph("The dictionary could not be loaded.", "loading"));
-      this.positionCard(hit);
+      if (token !== session.lastKey) return;
+      session.card.replaceChildren(paragraph("The dictionary could not be loaded.", "loading", session.doc));
+      this.positionCard(session, hit);
     });
   }
 
-  renderLoading() {
-    this.host.style.display = "block";
-    this.card.replaceChildren(paragraph("Loading the dictionary…", "loading"));
+  renderLoading(session) {
+    session.host.style.display = "block";
+    session.card.replaceChildren(paragraph("Loading the dictionary…", "loading", session.doc));
   }
 
-  hide() {
-    window.clearTimeout(this.hideTimer);
-    this.host.style.display = "none";
-    this.pinned = false;
-    this.lastKey = "";
-    this.activeHit = null;
-    this.card.style.width = "";
-    this.card.style.maxWidth = "";
+  hideSession(session) {
+    if (!session) return;
+    session.win.clearTimeout(session.hideTimer);
+    session.host.style.display = "none";
+    session.pinned = false;
+    session.lastKey = "";
+    session.activeHit = null;
+    session.card.style.width = "";
+    session.card.style.maxWidth = "";
   }
 
-  scheduleHide() {
-    window.clearTimeout(this.hideTimer);
-    this.hideTimer = window.setTimeout(() => {
-      if (!this.pinned) this.hide();
+  hideAll() {
+    for (const session of this.windows.all()) this.hideSession(session);
+  }
+
+  scheduleHide(session) {
+    session.win.clearTimeout(session.hideTimer);
+    session.hideTimer = session.win.setTimeout(() => {
+      if (!session.pinned) this.hideSession(session);
     }, 280);
   }
 
-  reposition() {
-    if (!this.activeHit || this.host.style.display === "none") return;
-    if (this.repositionFrame) return;
-    this.repositionFrame = window.requestAnimationFrame(() => {
-      this.repositionFrame = 0;
-      if (!this.activeHit || this.host.style.display === "none") return;
-      this.positionCard(this.activeHit);
+  reposition(session) {
+    if (!session?.activeHit || session.host.style.display === "none") return;
+    if (session.repositionFrame) return;
+    session.repositionFrame = session.win.requestAnimationFrame(() => {
+      session.repositionFrame = 0;
+      if (!session.activeHit || session.host.style.display === "none") return;
+      this.positionCard(session, session.activeHit);
     });
   }
 
-  positionCard(hit) {
+  positionCard(session, hit) {
     if (!hit?.node?.isConnected) {
-      this.hide();
+      this.hideSession(session);
       return;
     }
     const rect = clientRect(hit.node, hit.start, hit.end);
     if (!rect || (rect.width === 0 && rect.height === 0)) {
-      this.hide();
+      this.hideSession(session);
       return;
     }
     const keepClear = keepClearFor({ ...hit, rect });
-    this.host.style.display = "block";
-    this.card.style.width = "";
-    this.card.style.maxWidth = "";
+    session.host.style.display = "block";
+    session.card.style.width = "";
+    session.card.style.maxWidth = "";
     const popup = {
-      width: this.card.offsetWidth || 320,
-      height: this.card.offsetHeight || 48,
+      width: session.card.offsetWidth || 320,
+      height: session.card.offsetHeight || 48,
     };
     const placed = placePopup({
       keepClear,
       popup,
-      viewport: { width: window.innerWidth, height: window.innerHeight },
+      viewport: { width: session.win.innerWidth, height: session.win.innerHeight },
       margin: 8,
       gap: 8,
       writingMode: writingModeOf(hit.node),
       heightAtWidth: (width) => {
-        this.card.style.width = `${Math.round(width)}px`;
-        this.card.style.maxWidth = `${Math.round(width)}px`;
-        return this.card.offsetHeight || popup.height;
+        session.card.style.width = `${Math.round(width)}px`;
+        session.card.style.maxWidth = `${Math.round(width)}px`;
+        return session.card.offsetHeight || popup.height;
       },
     });
-    this.card.style.width = `${placed.width}px`;
-    this.card.style.maxWidth = `${placed.width}px`;
-    this.host.style.left = `${placed.left}px`;
-    this.host.style.top = `${placed.top}px`;
+    session.card.style.width = `${placed.width}px`;
+    session.card.style.maxWidth = `${placed.width}px`;
+    session.host.style.left = `${placed.left}px`;
+    session.host.style.top = `${placed.top}px`;
   }
 
   ensureDictionary() {

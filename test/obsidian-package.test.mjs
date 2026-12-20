@@ -17,7 +17,7 @@ test("the Obsidian zip is a han-hover plugin folder with the offline dictionary"
   const plugin = path.join(dir, "han-hover");
   const manifest = JSON.parse(readFileSync(path.join(plugin, "manifest.json"), "utf8"));
   assert.equal(manifest.id, "han-hover");
-  assert.equal(manifest.version, "1.2.1");
+  assert.equal(manifest.version, "1.2.2");
   assert.equal(manifest.isDesktopOnly, false);
   for (const name of ["main.js", "styles.css", "dict-worker.js", "data/dictionary.json.gz", "DATA-LICENSES.txt"]) {
     assert.ok(statSync(path.join(plugin, name)).size > 0, name);
@@ -30,5 +30,7 @@ test("the Obsidian zip is a han-hover plugin folder with the offline dictionary"
   assert.match(main, /Switch between Classical and Modern Chinese/);
   assert.match(main, /Classical/);
   assert.match(main, /Modern/);
+  assert.match(main, /window-open/);
+  assert.match(main, /window-close/);
   assert.doesNotMatch(main, /require\("fs"\)|require\("path"\)|from "fs"/);
 });

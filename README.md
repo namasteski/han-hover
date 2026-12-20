@@ -43,7 +43,7 @@ Han Hover also runs inside Obsidian. The card is the same one as in the browser:
 5. Open Obsidian. Click the gear icon, then **Community plugins**.
 6. Turn **Restricted mode** off. Obsidian asks you to confirm. Restricted mode blocks every community plugin, including ones you installed by hand.
 7. Next to **Installed plugins**, find **Han Hover** and turn it on.
-8. Open a note that contains Chinese. Rest the pointer on a character in Reading view, or in the editor in Live Preview or Source mode. The first character can take a moment while the dictionary loads. After that, moving the pointer is immediate.
+8. Open a note that contains Chinese. Rest the pointer on a character in Reading view, or in the editor in Live Preview or Source mode. The first character can take a moment while the dictionary loads. After that, moving the pointer is immediate. The card also appears when the note is opened in a new window.
 
 The status bar says **Han Hover: ON · Classical** or **Han Hover: OFF**. Click it to switch. In **Settings → Han Hover**, **Dictionary mode** chooses Classical or Modern and saves at once. The command **Switch between Classical and Modern Chinese** does the same. **Enable Han Hover** turns the card on or off. **Close when pointer leaves** keeps the card open for copying, or closes it as soon as the pointer leaves.
 
