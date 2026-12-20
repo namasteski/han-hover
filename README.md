@@ -45,9 +45,9 @@ Han Hover also runs inside Obsidian. The card is the same one as in the browser:
 7. Next to **Installed plugins**, find **Han Hover** and turn it on.
 8. Open a note that contains Chinese. Rest the pointer on a character in Reading view, or in the editor in Live Preview or Source mode. The first character can take a moment while the dictionary loads. After that, moving the pointer is immediate.
 
-The status bar says **Han Hover: ON · Classical** or **Han Hover: OFF**. Click it to switch. The same switch is in **Settings → Han Hover**, named **Turn Han Hover on**. **Chinese reading mode** chooses Classical or Modern. The command **Switch between Classical and Modern Chinese** does the same.
+The status bar says **Han Hover: ON · Classical** or **Han Hover: OFF**. Click it to switch. In **Settings → Han Hover**, **Dictionary mode** chooses Classical or Modern and saves at once. The command **Switch between Classical and Modern Chinese** does the same. **Enable Han Hover** turns the card on or off. **Close when pointer leaves** keeps the card open for copying, or closes it as soon as the pointer leaves.
 
-**Alt+Z** turns Han Hover on or off. **Alt+X** turns **Close the card when the pointer leaves the character** on or off. Change them in **Settings → Hotkeys** if you want different keys. A short note at the bottom of the note says **Close on leave: on** or **Close on leave: off** when that shortcut is used.
+**Alt+Z** turns Han Hover on or off. **Alt+X** turns close-on-leave on or off. Change them in **Settings → Hotkeys** if you want different keys. A short note at the bottom of the note says **Close on leave: on** or **Close on leave: off** when that shortcut is used.
 
 The plugin does not need an internet connection. The dictionary file sits next to `main.js`.
 
@@ -55,11 +55,11 @@ The plugin does not need an internet connection. The dictionary file sits next t
 
 The toolbar badge reads ON or OFF. Click the icon for the switch. Turning it off hides the card on every open tab.
 
-The card stays open when the pointer leaves a character, so you can move onto it and copy the text. That is the default. Tick **Close card when the cursor leaves the character** and the card closes at once, including when the pointer moves onto the card. In that mode the card does not take the pointer, and its text cannot be selected. Moving to the next character still replaces the card. The choice is saved with the other settings and applies to every open tab.
+The card stays open when the pointer leaves a character, so you can move onto it and copy the text. That is the default. Tick **Close when pointer leaves** and the card closes at once, including when the pointer moves onto the card. In that mode the card does not take the pointer, and its text cannot be selected. Moving to the next character still replaces the card. The choice is saved with the other settings and applies to every open tab.
 
-The toolbar panel has a **Classical** / **Modern** control. Classical is the default. It keeps older senses, such as sun and day for 日, and it leaves out modern slang when a core sense is also on record. Modern shows the ordinary dictionary, including slang, and folds the Shuowen and Kangxi translations under **Classical dictionaries**.
+The toolbar panel has a **Chinese** control with **Classical** and **Modern**. Classical is the default. It keeps older senses, such as sun and day for 日, and it leaves out modern slang when a core sense is also on record. Modern shows the ordinary dictionary, including slang, and folds the Shuowen and Kangxi translations under **Classical dictionaries**.
 
-**Alt+Z** turns Han Hover on or off. **Alt+X** turns “close the card when the pointer leaves the character” on or off. Both shortcut fields work the same way: click the field, then press the keys you want. A valid combination is saved at once. Press Esc to keep the shortcut already saved. Press Backspace to remove it. A bare letter, or Shift by itself, is refused because it would interrupt typing. Shortcuts Chrome, Brave, and Windows already use are refused too. Ctrl+T says it is used by the browser for a new tab. The two Han Hover shortcuts cannot be the same keys: the panel says that combination is already your other shortcut.
+**Toggle on/off** is **Alt+Z**. **Close-on-leave shortcut** is **Alt+X**. Both fields work the same way: click the field, then press the keys you want. A valid combination is saved at once. Press Esc to keep the shortcut already saved. Press Backspace to remove it. A bare letter, or Shift by itself, is refused because it would interrupt typing. Shortcuts Chrome, Brave, and Windows already use are refused too. Ctrl+T says it is used by the browser for a new tab. The two Han Hover shortcuts cannot be the same keys: the panel says that combination is already your other shortcut.
 
 If websites often use the keys, for example Ctrl+B for bold text, the combination is still saved, and the panel notes: “Ctrl+B is saved. Websites often use Ctrl+B (bold text), so Han Hover will take it over on every page.”
 

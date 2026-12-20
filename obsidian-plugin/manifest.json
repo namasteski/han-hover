@@ -1,7 +1,7 @@
 {
   "id": "han-hover",
   "name": "Han Hover",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "minAppVersion": "1.4.0",
   "description": "Offline hover dictionary for Chinese text. The character under the pointer leads, including rare classical characters.",
   "author": "namasteski",

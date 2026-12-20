@@ -22,7 +22,7 @@ const fields = {
     purpose: "toggle",
     otherName: "close-on-leave shortcut",
     empty: "Click and press keys",
-    removed: "On/off shortcut removed. The address-bar command still works from brave://extensions/shortcuts.",
+    removed: "Shortcut removed.",
   },
   close: {
     button: document.getElementById("close-recorder"),
@@ -31,7 +31,7 @@ const fields = {
     purpose: "close",
     otherName: "on/off shortcut",
     empty: "Click and press keys",
-    removed: "Close-on-leave shortcut removed. The address-bar command still works from brave://extensions/shortcuts.",
+    removed: "Shortcut removed.",
   },
 };
 
@@ -42,7 +42,7 @@ let listening = null;
 function renderEnabled(enabled) {
   const on = enabled !== false;
   status.textContent = on ? "Hover dictionary is on" : "Hover dictionary is off";
-  toggle.textContent = on ? "Turn off" : "Turn on";
+  toggle.textContent = on ? "On" : "Off";
   toggle.classList.toggle("off", !on);
   toggle.setAttribute("aria-checked", on ? "true" : "false");
 }
@@ -138,8 +138,8 @@ function startListening(which) {
     fields[name].button.classList.toggle("recording", name === which);
     if (name !== which) showCombo(name, saved[name]);
   }
-  fields[which].button.textContent = "Press the keys you want";
-  setMessage(which, "Press Esc to keep the shortcut already saved. Press Backspace to remove it.", "");
+  fields[which].button.textContent = "Press keys";
+  setMessage(which, "", "");
   chrome.storage.sync.set({ recordingUntil: Date.now() + 60000 });
 }
 
@@ -155,7 +155,7 @@ window.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     stopListening();
     showCombo(which, saved[which]);
-    setMessage(which, saved[which]?.code ? `Kept ${formatCombo(saved[which])}.` : "No shortcut saved.", "");
+    setMessage(which, "", "");
     return;
   }
   if (event.key === "Backspace") {
@@ -177,7 +177,7 @@ window.addEventListener("keydown", (event) => {
     setMessage(which, result.message, "bad");
     return;
   }
-  save(which, combo, result.message, result.status === "warn" ? "warn" : "ok");
+  save(which, combo, result.status === "warn" ? result.message : "", result.status === "warn" ? "warn" : "ok");
 }, true);
 
 function save(which, combo, text, kind) {

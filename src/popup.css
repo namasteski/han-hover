@@ -1,33 +1,39 @@
+* {
+  box-sizing: border-box;
+}
 body {
   margin: 0;
-  width: 340px;
-  max-height: 680px;
-  overflow: auto;
-  padding: 16px 16px 14px;
+  width: 280px;
+  overflow-x: hidden;
+  padding: 14px 14px 12px;
   font-family: "Segoe UI", sans-serif;
   color: #1c1915;
   background: #fffdf8;
 }
-h1 {
-  margin: 0;
-  font-size: 20px;
-}
-.row {
+.top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin: 10px 0 14px;
+  margin: 0 0 14px;
 }
-.status {
+h1 {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
 }
 button {
   border: 0;
   border-radius: 8px;
-  padding: 8px 14px;
-  font-size: 15px;
+  padding: 6px 12px;
+  font-size: 13px;
   font-weight: 650;
   color: white;
   background: #1b7f4e;
@@ -36,16 +42,21 @@ button {
 button.off {
   background: #6b6560;
 }
+.block {
+  margin: 0 0 12px;
+}
+.block:last-child {
+  margin-bottom: 0;
+}
 label, .label {
   display: block;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 650;
-  margin-bottom: 6px;
+  margin: 0 0 6px;
+  color: #3f3a34;
 }
 .segment {
   display: flex;
-  gap: 0;
-  margin: 0 0 8px;
   border: 1px solid #d9cbb8;
   border-radius: 8px;
   overflow: hidden;
@@ -56,6 +67,7 @@ label, .label {
   color: #1c1915;
   background: white;
   font-weight: 650;
+  padding: 7px 10px;
 }
 .segment button.on {
   color: white;
@@ -68,17 +80,20 @@ label, .label {
   background: white;
   border: 1px solid #d9cbb8;
   font-weight: 600;
-  min-height: 40px;
+  min-height: 36px;
+  padding: 7px 10px;
 }
 .recorder.recording {
   border-color: #9a3412;
   outline: 2px solid #9a3412;
 }
 .message {
-  min-height: 1.2em;
-  margin: 8px 0 0;
-  font-size: 13px;
-  line-height: 1.4;
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.message:empty {
+  display: none;
 }
 .message.ok { color: #1b7f4e; }
 .message.bad { color: #9f1239; }
@@ -86,21 +101,9 @@ label, .label {
 label.check {
   display: flex;
   gap: 8px;
-  align-items: flex-start;
-  margin-top: 14px;
+  align-items: center;
+  margin: 0 0 10px;
   font-size: 13px;
   font-weight: 650;
-  line-height: 1.4;
-}
-label.check input {
-  margin-top: 2px;
-}
-.help {
-  margin: 10px 0 0;
-  color: #5c564e;
-  font-size: 12px;
-  line-height: 1.4;
-}
-#close-label {
-  margin-top: 12px;
+  color: #1c1915;
 }

@@ -103,6 +103,7 @@ export default class HanHoverPlugin extends Plugin {
   }
 
   async saveSettings() {
+    const previousMode = this.mode;
     await this.saveData(this.settings);
     this.enabled = this.settings.enabled !== false;
     this.closeOnLeave = this.settings.closeOnLeave === true;
@@ -110,6 +111,9 @@ export default class HanHoverPlugin extends Plugin {
     this.applyCardPointer();
     this.paintStatus();
     if (!this.enabled) this.hide();
+    else if (previousMode !== this.mode && this.activeHit && this.host?.style.display !== "none") {
+      this.showHit(this.activeHit);
+    }
   }
 
   async toggleEnabled() {
@@ -419,17 +423,8 @@ class HanHoverSettingTab extends PluginSettingTab {
     containerEl.empty();
     containerEl.createEl("h2", { text: "Han Hover" });
     new Setting(containerEl)
-      .setName("Turn Han Hover on")
-      .setDesc("When this is off, no definition card appears in any note.")
-      .addToggle((toggle) => toggle
-        .setValue(this.plugin.settings.enabled !== false)
-        .onChange(async (value) => {
-          this.plugin.settings.enabled = value;
-          await this.plugin.saveSettings();
-        }));
-    new Setting(containerEl)
-      .setName("Chinese reading mode")
-      .setDesc("Classical is the default. It keeps older senses and leaves out modern slang. Modern shows the ordinary dictionary and folds the classical dictionaries away.")
+      .setName("Dictionary mode")
+      .setDesc("Classical prefers older senses. Modern uses the ordinary dictionary.")
       .addDropdown((dropdown) => dropdown
         .addOption("classical", "Classical")
         .addOption("modern", "Modern")
@@ -439,8 +434,17 @@ class HanHoverSettingTab extends PluginSettingTab {
           await this.plugin.saveSettings();
         }));
     new Setting(containerEl)
-      .setName("Close the card when the pointer leaves the character")
-      .setDesc("Off: you can move onto the card and copy the text. On: the card closes as soon as the pointer leaves the character, and the text cannot be selected.")
+      .setName("Enable Han Hover")
+      .setDesc("Show a definition card when the pointer rests on a Chinese character.")
+      .addToggle((toggle) => toggle
+        .setValue(this.plugin.settings.enabled !== false)
+        .onChange(async (value) => {
+          this.plugin.settings.enabled = value;
+          await this.plugin.saveSettings();
+        }));
+    new Setting(containerEl)
+      .setName("Close when pointer leaves")
+      .setDesc("Keep the card open so the text can be copied, or close it as soon as the pointer leaves.")
       .addToggle((toggle) => toggle
         .setValue(this.plugin.settings.closeOnLeave === true)
         .onChange(async (value) => {
@@ -448,7 +452,7 @@ class HanHoverSettingTab extends PluginSettingTab {
           await this.plugin.saveSettings();
         }));
     containerEl.createEl("p", {
-      text: "Hotkeys: Alt+Z turns Han Hover on or off. Alt+X turns close-on-leave on or off. Switch between Classical and Modern Chinese from the command palette. Change hotkeys in Settings → Hotkeys.",
+      text: "Alt+Z toggles Han Hover. Alt+X toggles close-on-leave. Change these in Settings → Hotkeys.",
     });
   }
 }

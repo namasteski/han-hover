@@ -6,33 +6,35 @@
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
-    <h1>Han Hover</h1>
-    <div class="row">
-      <p id="status" class="status">Hover dictionary is on</p>
-      <button id="toggle" type="button" role="switch" aria-checked="true">Turn off</button>
-    </div>
-    <p class="label" id="mode-label">Chinese reading mode</p>
-    <div class="segment" role="radiogroup" aria-labelledby="mode-label">
-      <button id="mode-classical" type="button" role="radio" aria-checked="true">Classical</button>
-      <button id="mode-modern" type="button" role="radio" aria-checked="false">Modern</button>
-    </div>
-    <p class="help">Classical is the default. It keeps older senses such as sun and day, and it leaves out modern slang. Modern shows the ordinary dictionary, including slang, and folds the classical dictionaries away.</p>
-    <label id="shortcut-label" for="recorder">Shortcut to turn Han Hover on or off</label>
-    <button id="recorder" class="recorder" type="button">Alt+Z</button>
-    <p id="shortcut-message" class="message" role="status"></p>
-    <label class="check">
-      <input id="close-on-leave" type="checkbox" />
-      <span>Close the card when the pointer leaves the character</span>
-    </label>
-    <p class="help">Off: you can move onto the card and copy the text. On: the card closes as soon as the pointer leaves the character, and the text cannot be selected.</p>
-    <label id="close-label" for="close-recorder">Shortcut to turn that option on or off</label>
-    <button id="close-recorder" class="recorder" type="button">Alt+X</button>
-    <p id="close-message" class="message" role="status"></p>
-    <p class="help">Click a shortcut field, then press the keys you want. A valid combination is saved at once. Press Esc to keep the shortcut already saved. Press Backspace to remove it.</p>
-    <p class="help">The check covers Chrome, Brave, Windows, and shortcuts websites often use. It cannot see shortcuts used by other extensions or other Windows programs.</p>
-    <p id="command-note" class="help">
-      These shortcuts also work while the address bar is focused. In Brave, open brave://extensions/shortcuts to change those browser commands. Suggested keys: Alt+Z turns Han Hover on or off, and Alt+X turns close-on-leave on or off.
-    </p>
+    <header class="top">
+      <h1>Han Hover</h1>
+      <button id="toggle" type="button" role="switch" aria-checked="true">On</button>
+    </header>
+    <p id="status" class="sr-only">Hover dictionary is on</p>
+
+    <section class="block">
+      <p class="label" id="mode-label">Chinese</p>
+      <div class="segment" role="radiogroup" aria-labelledby="mode-label">
+        <button id="mode-classical" type="button" role="radio" aria-checked="true">Classical</button>
+        <button id="mode-modern" type="button" role="radio" aria-checked="false">Modern</button>
+      </div>
+    </section>
+
+    <section class="block">
+      <label id="shortcut-label" for="recorder">Toggle on/off</label>
+      <button id="recorder" class="recorder" type="button">Alt+Z</button>
+      <p id="shortcut-message" class="message" role="status"></p>
+    </section>
+
+    <section class="block">
+      <label class="check">
+        <input id="close-on-leave" type="checkbox" />
+        <span>Close when pointer leaves</span>
+      </label>
+      <label id="close-label" for="close-recorder">Close-on-leave shortcut</label>
+      <button id="close-recorder" class="recorder" type="button">Alt+X</button>
+      <p id="close-message" class="message" role="status"></p>
+    </section>
   </body>
   <script type="module" src="popup.js"></script>
 </html>
